@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.32.3 (2026-12-06)
+
+- **Aplikacija se ponovo otvara sama kada ubacite karticu.** Posle više sati rada pozadinski deo koji prati čitač mogao je da prestane da primećuje karticu, pa se aplikacija nije otvarala. Sada svake dve sekunde proverava stvarno stanje čitača i odmah reaguje. Aplikacija se otvara i kada je kartica okrenuta naopako, da odmah vidite poruku da kartica ne može da se pročita.
+
 ## v2.32.2 (2026-12-06)
 
 - **GitHub projekat se zove eisprava-macos.** Komanda za instalaciju je sada `curl -fsSL https://raw.githubusercontent.com/CodeIsVibing/eisprava-macos/main/install.sh | bash`. Starija adresa i dalje radi, pa se ranije instalirane verzije ažuriraju bez ikakve promene.
