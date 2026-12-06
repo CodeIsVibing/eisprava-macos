@@ -80,7 +80,8 @@ Nova kartica (ATR "SCE 8.0-C2V0") ima samo jedan sertifikat (7102, autentifikaci
 - **Stranica sa opisom paketa** (sekcije `#paket-licni` i `#paket-poslovni`): na nju vode dugmad „Šta sadrži paket …“ iz emaila sa ključevima. Adresa je u `worker/src/license-email.js` (`PACKAGES_URL`), sada privremeno queenofcompass.com/eisprava/.
 - **Stranica za kupovinu** sa uslovima korišćenja, politikom privatnosti i pravilima o povraćaju novca (banka to traži pre odobrenja internet prodaje).
 - **Stranica za kupce „Moja licenca“: urađeno u v2.27.0** (GET /licenca na Worker-u): pregled ključa i oslobađanje ključa sa Mac-a. Ključ je dokaz vlasništva, kao u aplikaciji. **Promena email adrese naloga čeka slanje mejla kupcima:** Email Routing (`send_email`) šalje samo na proverenu adresu (TO). Treba Cloudflare Email Service (slanje na bilo koju adresu) ili drugi servis; isto treba i za automatsko slanje ključeva posle kupovine.
-- **Adresa za podršku kupcima:** verovatno `<ime-aplikacije>@<qoc domen>`, zavisi od konačnog imena.
+- **Slanje mejlova ide preko servera Queen of Compass, ne preko dynamiczenpath.com (odluka 06.12.2026).** Server QoC već šalje mejlove SMTP-om (`mail.queenofcompass.com:587`, PHPMailer, lozinka u `private/mail-config.php`), i to na bilo koju adresu, pa rešava i slanje ključeva kupcima. Način povezivanja Worker-a sa serverom čeka odluku.
+- **Adresa za podršku kupcima:** eisprava@queenofcompass.com (sanduče još ne postoji, pravi se u panelu hostinga).
 
 
 ## Zaštita programa i imena (TODO, 06.12.2026)
@@ -122,7 +123,8 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 - **Pravno ograničenje:** Zakon o elektronskoj trgovini traži prethodni pristanak primaoca za komercijalne poruke emailom (kazna do 100.000 din za pravno lice, 20.000 za preduzetnika; vidi istraživanje u projektu Find Me Clients). Automatsko slanje ponude bez pristanka zato ne ide. Preduzetnici su fizička lica, pa je i njihov email zaštićen ZZPL-om.
 - **Javni registri:** masovno preuzimanje podataka sa APR pretrage može da krši uslove korišćenja. Proveriti otvorene podatke (data.gov.rs) i plaćene APR usluge za spisak novoosnovanih firmi.
-- **Dozvoljena verzija (predlog, čeka odluku):** dnevni spisak novih firmi po branšama kojima aplikacija koristi; prvi kontakt telefonom, ponuda emailom tek uz pristanak (isti tok kao Find Me Clients, websites/web-aps/find-me-clients). Uz to kanali bez pristanka po zakonu: YouTube, oglasi, SEO stranica, saradnja sa knjigovođama (oni osnivaju firme i preporučuju programe), uz proviziju po prodatoj licenci.
+- **Odluka korisnika (06.12.2026):** Claude pravi spiskove firmi sa emailom i brojem telefona, korisnik ih zove, a email sa ponudom ide samo onima koji u razgovoru pristanu. Alat: postojeći Find Me Clients (websites/web-aps/find-me-clients, gosom scraper sa Google Mapa + email sa sajta firme), branše iz sekcije YouTube („Po branši“). Pristanak se beleži u spisku (datum, ko je pristao).
+- **Ranija verzija predloga:** dnevni spisak novih firmi po branšama kojima aplikacija koristi; prvi kontakt telefonom, ponuda emailom tek uz pristanak (isti tok kao Find Me Clients, websites/web-aps/find-me-clients). Uz to kanali bez pristanka po zakonu: YouTube, oglasi, SEO stranica, saradnja sa knjigovođama (oni osnivaju firme i preporučuju programe), uz proviziju po prodatoj licenci.
 - **Ne mešati sa slanjem mejlova kupcima** (ključevi posle kupovine, promena email adrese): to su transakcioni mejlovi i za njih treba servis za slanje sa QoC domena, vidi „TODO za prodaju“.
 
 ## TODO
