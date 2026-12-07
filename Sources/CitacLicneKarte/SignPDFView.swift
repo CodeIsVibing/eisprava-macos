@@ -27,6 +27,8 @@ struct SignPDFView: View {
         var ok: Bool { saved != nil && check?.allGood == true }
     }
 
+    /// Files handed over from another screen (an invoice to sign).
+    static var pending: [URL] = []
     static let allowed = ["pdf"] + Output.textTypes
     private static func isPDF(_ u: URL) -> Bool { u.pathExtension.lowercased() == "pdf" }
 
@@ -59,6 +61,7 @@ struct SignPDFView: View {
             }
             .padding(28).frame(maxWidth: 720, alignment: .leading).frame(maxWidth: .infinity)
         }
+        .onAppear { if !Self.pending.isEmpty { files = Self.pending; Self.pending = [] } }
     }
 
     // MARK: Steps

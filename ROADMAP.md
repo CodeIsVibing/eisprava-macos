@@ -193,7 +193,7 @@ Izvori: prijave korisnika za Baš Čelik i srb-id-pkcs11 na GitHub-u, App Store 
   - **macOS 13 (Ventura): urađeno u v2.25.0** (Compat.swift). Nije provereno na Mac-u sa Ventura sistemom.
   - **Windows verzija:** većina žalbi na državni softver dolazi sa Windows-a. Strateška odluka, nije planirano.
 
-## Fakture i paušal (istraživanje 06. i 07.12.2026, TODO)
+## Fakture i paušal (istraživanje 06. i 07.12.2026; prvi deo urađen u v2.33.0)
 
 **Šta aplikacija već sada radi:** prijava na eFakturu (SEF) ličnom kartom u svakom pregledaču i kvalifikovan potpis PDF-a sa vremenskim žigom. Fakturu ne pravi. SEF API ne traži potpis fakture: firma generiše API ključ u SEF-u (Podešavanja > API upravljanje) i program šalje UBL 2.1 XML. Postoji DEMO okruženje za test.
 
@@ -227,82 +227,101 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 
 ### TODO: fakture i paušal (odluka korisnika 07.12.2026: praviti sve što je nađeno)
 
-Nova funkcionalnost: pre izrade svakog dela dogovoriti raspored ekrana i paket. Delovi koji već postoje u kodu i koriste se ponovo: provera PIB-a (ugovori), Swift Charts (Evidencija članova), obaveštenja (podsetnici za registraciju i sertifikat), kvalifikovani potpis i vremenski žig, CSV izvoz, rezervna kopija, dnevnik obrade, pozadinski proces (card-watcher).
+**Urađeno u v2.33.0:** novi paket **Paušal** (između Lični i Poslovni; Poslovni sadrži sve iz oba) i nova sekcija „Paušal“ u bočnoj traci, sa ekranima Pregled, Fakture, Kupci, Magacin, Sati rada, KPO knjiga, Porezi, eFaktura, Alati i Firma. Podaci su u `pausal.json` u folderu aplikacije (ulazi u rezervnu kopiju), SEF API ključ u Keychain-u. Sekcije bočne trake se skupljaju i otvaraju (harmonika).
+
+**Nije provereno sa pravim podacima (uraditi pre prodaje paketa):**
+- [ ] Slanje u SEF DEMO okruženje: faktura, avansni račun (386), knjižno odobrenje (381), otkazivanje, storno, ulazne fakture.
+- [ ] Sa knjigovođom: obavezni elementi fakture, datum knjiženja u KPO (sada datum prometa; avans na dan uplate, konačna faktura bez avansa), kurs NBS na dan prometa, stope poreza i doprinosa u kalkulatoru (10%, 24%, 10,3%, 0,75%), da li prihod iz inostranstva ulazi u 8 miliona.
+- [ ] Uplatnice za porez: QR kod skenirati u aplikaciji banke (validator NBS: nbs.rs/QRcode/api/qr/v1/validate).
+- [ ] Kurs se preuzima sa kurs.resenje.org (kopija NBS liste, bez ključa). Proveriti uslove NBS servisa za direktan izvor.
 
 **A. Fakture**
-- [ ] Faktura, predračun i avansni račun u PDF-u, sa svim obaveznim elementima i napomenom o PDV-u za paušalce (član 33). Spisak obaveznih elemenata potvrditi sa knjigovođom.
-- [ ] Status fakture: nacrt, poslata, plaćena, delimično plaćena, stornirana. Predračun u fakturu jednim klikom, avans se odbija u konačnoj fakturi.
-- [ ] Brojevi faktura po godini, sa sopstvenim formatom (npr. 1/2027).
-- [ ] IPS QR kod za plaćanje na fakturi (NBS standard, CoreImage `CIQRCodeGenerator`, bez interneta).
-- [ ] Kupac sa lične karte (fizičko lice), po PIB-u (pravno lice, postojeća provera), ili iz baze kupaca. Strani kupci sa adresom i VAT brojem.
-- [ ] Valute RSD, EUR, USD i ostale; srednji kurs NBS na dan prometa (izvori se razilaze: dan prometa ili dan izdavanja, potvrditi sa knjigovođom). Izvor kursa: proveriti uslove NBS servisa.
-- [ ] Faktura na srpskom (ćirilica, latinica) i engleskom, za strane klijente.
-- [ ] Logo, podrazumevani tekst i napomene, priloženi dokumenti.
-- [ ] Kvalifikovani potpis i vremenski žig na fakturi jednim klikom (opciono).
-- [ ] Slanje mejlom preko programa Mail na Mac-u (`NSSharingService`), sa PDF-om u prilogu. Praćenje otvaranja mejla traži server: odlučiti da li se uopšte pravi (privatnost).
-- [ ] Ponavljajuće fakture (mesečni paušal klijentu, članarina, zakup) sa podsetnikom ili automatskim pravljenjem nacrta.
-- [ ] Knjižno odobrenje i storno.
+- [x] Faktura, predračun, avansni račun, knjižno odobrenje, ponuda, otpremnica, narudžbenica i prijemnica u PDF-u, sa napomenom o PDV-u za paušalce (član 33). Spisak obaveznih elemenata potvrditi sa knjigovođom.
+- [x] Status: nacrt, izdata, plaćena, delimično plaćena, kasni, stornirana. Ponuda i predračun u fakturu ili avans jednim klikom, avans se odbija u konačnoj fakturi.
+- [x] Brojevi po godini i vrsti dokumenta, sa sopstvenim formatom (`{n}/{yyyy}`).
+- [x] IPS QR kod za plaćanje na fakturi (NBS standard, bez interneta).
+- [x] Kupac sa lične karte (fizičko lice, bez JMBG-a na fakturi), pravno lice sa proverom PIB-a, strani kupci sa VAT brojem.
+- [x] Valute RSD, EUR, USD, CHF, GBP; srednji kurs NBS na dan prometa jednim klikom.
+- [x] Faktura na srpskom (ćirilica ili latinica) i engleskom.
+- [x] Logo i podrazumevana napomena.
+- [ ] Priloženi dokumenti uz fakturu.
+- [x] Kvalifikovani potpis: dugme „Potpiši ličnom kartom“ šalje PDF na ekran Potpiši dokument.
+- [x] Slanje mejlom preko programa Mail (`NSSharingService`), sa PDF-om u prilogu.
+- [x] Ponavljajuće fakture: nacrt nove fakture na dan ponavljanja, uz obaveštenje.
+- [x] Knjižno odobrenje i storno.
 - [ ] Faktura iz postojećih tokova: radni nalog auto servisa, rent-a-car, članarina iz evidencije članova, komisiona prodaja, ugovor.
-- [ ] Opomena za neplaćenu fakturu (podsetnik korisniku i gotov tekst opomene za klijenta).
-- [ ] Baza kupaca: istorija faktura po kupcu, pretraga, filter, izvoz.
-- [ ] Katalog proizvoda i usluga: jedinica mere, bar kod, cena, uvoz i izvoz Excel/CSV.
+- [x] Opomena za neplaćenu fakturu: obaveštenje dan posle roka i gotov mejl za klijenta.
+- [x] Baza kupaca: istorija dokumenata po kupcu, pretraga, nova faktura iz kupca.
+- [x] Katalog proizvoda i usluga (Magacin): jedinica mere, šifra, bar kod, cena, uvoz i izvoz CSV.
 
 **B. eFaktura (SEF)**
-- [ ] Vodič za otvaranje SEF naloga i API ključa (lična karta je kvalifikovani sertifikat, prijava već radi), sa upozorenjem da se tip obveznika ne može promeniti.
-- [ ] Slanje fakture u SEF (UBL 2.1, API ključ), broj iz SEF-a i status se vraćaju u aplikaciju. Test na SEF DEMO okruženju.
-- [ ] Provera pre slanja svega zbog čega SEF odbija fakturu: PIB, datumi, zbir stavki, broj ugovora i nabavke za javni sektor, duplikat.
-- [ ] Praćenje statusa (poslata, primljena, prihvaćena, odbijena, otkazana, stornirana) sa obaveštenjem na Mac-u.
-- [ ] Otkazivanje jednim klikom (nacrt, poslata), knjižno odobrenje kroz SEF za prihvaćene.
-- [ ] **Ulazne fakture** (Paušalko ovo nema): pozadinski proces proverava SEF, javlja svaku novu ulaznu fakturu i podseća pre isteka 15 dana; prihvatanje i odbijanje iz aplikacije.
-- [ ] Prihvaćena ili plaćena eFaktura sama ide u KPO i u limite.
+- [ ] Vodič za otvaranje SEF naloga i API ključa, sa upozorenjem da se tip obveznika ne može promeniti. Sada postoji samo kratko uputstvo na ekranu eFaktura.
+- [x] Slanje fakture u SEF (UBL 2.1, API ključ, demo okruženje kao opcija); broj iz SEF-a i status se vraćaju u aplikaciju. Pre slanja provera da li je kupac na eFakturi.
+- [x] Provera pre slanja: PIB i matični broj kupca, datumi, stavke, strani i fizički kupci, broj ugovora.
+- [x] Praćenje statusa svakih 30 minuta, sa obaveštenjem kada kupac prihvati ili odbije.
+- [x] Otkazivanje (pre prihvatanja) i storno (posle prihvatanja) iz same fakture.
+- [x] **Ulazne fakture:** provera svakih 30 minuta, obaveštenje za svaku novu i 3 dana pre isteka roka od 15 dana; prihvatanje, odbijanje sa razlogom i PDF iz aplikacije.
+- [x] Izdata faktura sama ide u KPO i u limite.
 - [ ] eOtpremnice za privatni sektor (obaveza od 1.10.2027, datum potvrditi).
-- [ ] Za PDV obveznike, kasnije: pojedinačna i zbirna PDV evidencija u SEF-u, interne fakture, evidencija otkupa od poljoprivrednika (od 1.7.2027). Proveriti sa knjigovođom da li male firme to žele iz ovakvog programa.
+- [ ] Za PDV obveznike, kasnije: pojedinačna i zbirna PDV evidencija, interne fakture, evidencija otkupa od poljoprivrednika (od 1.7.2027).
 
 **C. KPO i limiti**
-- [ ] KPO knjiga se vodi sama iz plaćenih faktura (i fiskalnih računa kada ih bude), ručni unos, devize po kursu NBS.
-- [ ] Godišnji izvoz KPO u PDF i Excel.
-- [ ] Praćenje 6 miliona (paušal) i 8 miliona (PDV) u kalendarskoj godini i u poslednjih 365 dana, sa grafikom i obaveštenjem pre granice. Pravilo da li prihod iz inostranstva ulazi u 8 miliona potvrditi sa knjigovođom.
+- [x] KPO knjiga se vodi sama iz izdatih faktura, uz ručni unos; devize po kursu sa dokumenta.
+- [x] Izvoz KPO u PDF i Excel (CSV).
+- [x] Limiti 6 miliona (kalendarska godina) i 8 miliona (365 dana) sa trakama, grafikom po mesecima i preporukom iznad 80%.
+- [ ] Obaveštenje na Mac-u kada se prihod približi limitu (sada samo preporuka na ekranu Pregled).
 
 **D. Porezi i doprinosi paušalca**
-- [ ] Uplatnice sa IPS QR kodom za porez i doprinose iz podataka sa rešenja (posebni nalozi, računi i poziv na broj sa rešenja).
-- [ ] Podaci sa rešenja: uputstvo kako se rešenje preuzima sa ePoreza (već radi bez SmartBox-a), unos iznosa i računa, arhiva rešenja.
-- [ ] Poreski kalendar sa podsetnikom 7 dana pred rok (mesečne uplate, godišnji rokovi, eko taksa), označavanje „plaćeno“.
-- [ ] Nalozi za prenos sa sačuvanim platiocima i primaocima, šifre plaćanja popunjene same.
+- [x] Uplatnice sa IPS QR kodom (šifra 253) za svaki mesec iz podataka sa rešenja, u PDF-u, sa oznakom „plaćeno“.
+- [x] Unos iznosa, računa i poziva na broj sa rešenja.
+- [ ] Uputstvo kako se rešenje preuzima sa ePoreza i arhiva rešenja.
+- [x] Podsetnik 7 dana pred rok i na dan roka (15. u mesecu), sopstveni rokovi (komunalna taksa i drugo) sa podsetnikom.
+- [x] Nalog za plaćanje sa QR kodom i spiskom šifara plaćanja.
+- [ ] Sačuvani primaoci za naloge.
 
-**E. Besplatni alati (mogu i na sajtu, kao mamac za kupce)**
-- [ ] Test samostalnosti (9 kriterijuma Zakona o porezu na dohodak građana). Paušalko ga naplaćuje 4.000 din bez godišnje pretplate.
-- [ ] Kalkulator paušalnog poreza i doprinosa (procena; tačan iznos je samo na rešenju).
-- [ ] Spisak šifara plaćanja sa objašnjenjem.
+**E. Besplatni alati**
+- [x] Test samostalnosti (9 kriterijuma); kriterijum 6 se popunjava iz faktura.
+- [x] Kalkulator poreza i doprinosa sa stopama koje se menjaju.
+- [x] Spisak šifara plaćanja sa pretragom (zvanična NBS lista).
+- [ ] Isti alati na sajtu, kao mamac za kupce.
 
 **F. Pregled i arhiva**
-- [ ] Pregled poslovanja: prihod po mesecima, najveći kupci, neplaćene fakture, blizina limita (Swift Charts).
-- [ ] Elektronska arhiva: fakture, predračuni, KPO, rešenja, APR izvodi, sopstveni dokumenti; pretraga; rok čuvanja po zakonu. Ulazi u postojeću rezervnu kopiju.
-- [ ] Preporuke iz podataka (Paušalko „AI analiza“): pravila bez slanja podataka napolje (npr. kupac koji kasni sa plaćanjem, rast prihoda prema limitu). Analiza preko jezičkog modela samo uz izričit pristanak, odlučiti kasnije.
+- [x] Pregled: prihod po mesecima, neplaćene fakture, rokovi u narednih 30 dana, ulazne eFakture koje čekaju.
+- [ ] Elektronska arhiva: rešenja, APR izvodi, sopstveni dokumenti; pretraga; rok čuvanja po zakonu.
+- [x] Preporuke iz pravila, bez slanja podataka napolje (blizina limita, kupac preko 70% prihoda, faktura koja kasni, rešenje koje nije upisano).
+- [ ] Analiza preko jezičkog modela, samo uz izričit pristanak. Odlučiti kasnije.
 
 **G. Više firmi i knjigovođa**
-- [ ] Više firmi (agencija) u jednoj aplikaciji, prelazak jednim klikom, svaka sa svojim fakturama, kupcima i brojevima.
-- [ ] Paket za knjigovođu: jedan fajl sa fakturama, KPO, ulaznim fakturama i izvodima za izabrani period (umesto deljenog naloga na serveru).
-- [ ] Više bankovnih računa firme na fakturi.
+- [x] Više firmi u jednoj aplikaciji, svaka sa svojim dokumentima, kupcima, brojevima i KPO knjigom.
+- [x] Paket za knjigovođu: folder sa KPO (PDF i CSV), spiskom dokumenata i PDF-om svakog izdatog dokumenta za godinu.
+- [ ] U paket za knjigovođu dodati ulazne eFakture i izbor perioda (mesec, kvartal).
+- [x] Više tekućih računa, jedan izabran za fakturu i QR kod.
 
 **H. Iz hrvatskog Paušalka (pausalko.com)**
-- [ ] Otpremnica iz fakture ili ponude; ponuda koja posle prihvatanja postaje faktura.
-- [ ] Narudžbenica dobavljaču.
-- [ ] Magacin: prijemnica, normativi, stanje i vrednost zalihe, skidanje sa stanja pri fakturisanju.
-- [ ] Ugovori sa podsetnikom pred istek (dopuna postojećih ugovora).
-- [ ] Evidencija aktivnosti (sati rada) po klijentu, faktura iz aktivnosti.
-- [ ] Članarine: podsetnik članu mejlom pred istek (dopuna postojeće evidencije članova).
+- [x] Otpremnica iz fakture; ponuda koja postaje faktura.
+- [x] Narudžbenica dobavljaču, prijemnica iz narudžbenice.
+- [x] Magacin: prijemnica, normativi, stanje i vrednost zalihe, upozorenje ispod minimuma, skidanje sa stanja pri fakturisanju.
+- [x] Ugovori sa kupcima i podsetnik 30 i 7 dana pred istek.
+- [x] Sati rada po klijentu, faktura iz neplaćenih sati, izveštaj u CSV.
+- [ ] Članarine: podsetnik članu mejlom pred istek (dopuna evidencije članova).
 
-**I. Traži odobrenje, server ili posebnu odluku**
-- [ ] **Fiskalna kasa (ESIR):** račun mora da izda softver koji je Poreska uprava odobrila rešenjem; virtuelni PFR Poreske uprave važi samo za prodaju isključivo preko interneta, za prodavnicu treba LPFR uređaj. Dva puta: zahtev za odobrenje sopstvenog ESIR-a ili saradnja sa odobrenim ESIR-om preko API-ja. Isto treba i za prodaju licenci eIsprava (vidi „TODO za prodaju“).
-- [ ] Povezivanje sa web prodavnicama (WooCommerce, Shopify i drugi): automatski fiskalni račun za porudžbinu traži uvek uključen server (Worker), ne Mac.
-- [ ] Uvoz bankovnog izvoda i povezivanje uplata sa fakturama (formati izvoda banaka, Paušalko to nema).
-- [ ] Program preporuka: mesec dana besplatno za svakog preporučenog kupca (Worker licenci).
-- [ ] Vodič „Otvori paušalnu agenciju“: koraci za APR, podaci sa lične karte, potpis karticom. Uslugu registracije (Paušalko 5.000 din) samo uz knjigovođu partnera.
-- [ ] Ne pravi se: virtuelna kancelarija (adresa sedišta) i knjigovodstvene usluge; to su usluge, ne program.
+### TODO: uz dodatni uslov (odobrenje države, server ili posebna odluka)
+
+Svaka stavka čeka uslov naveden uz nju. Uz svaku je navedeno šta u ROADMAP-u već postoji slično, da se rade zajedno.
+
+- [ ] **Fiskalna kasa (ESIR):** račun izdaje samo softver koji je Poreska uprava odobrila rešenjem; virtuelni PFR važi samo za prodaju isključivo preko interneta, za prodavnicu treba LPFR uređaj. Dva puta: odobrenje sopstvenog ESIR-a ili saradnja sa odobrenim ESIR-om preko API-ja. *Slično:* „Fiskalni račun za svaku prodaju građanima“ u „TODO za prodaju“ (prodaja licenci eIsprava). Isti ESIR partner rešava oba.
+- [ ] **Automatski fiskalni račun za web prodavnice** (WooCommerce, Shopify): traži uvek uključen server (Worker), ne Mac. *Slično:* „Lokalni API za web sisteme firmi“ (Istraživanje tržišta) i Worker licenci. Uslov: ESIR iz prethodne stavke.
+- [ ] **Praćenje otvaranja mejla sa fakturom:** traži server koji beleži otvaranje i odluku o privatnosti (piksel u mejlu). *Slično:* slanje mejlova preko servera Queen of Compass („TODO za prodaju“).
+- [ ] **Link za klijenta** (pregled sati rada i faktura u pregledaču, bez naloga): traži server. *Slično:* stranica „Moja licenca“ na Worker-u, isti obrazac (link sa tajnim ključem).
+- [ ] **Uvoz bankovnog izvoda** i povezivanje uplata sa fakturama: traži primere izvoda svake banke (formati se razlikuju). Uslov: izvodi od korisnika.
+- [ ] **eFaktura za kupce licenci** (firme): automatski iz Worker-a preko SEF API-ja. *Slično:* „eFaktura (SEF) automatski za firme“ u „TODO za prodaju“; `SEFClient` i `UBL` iz aplikacije su osnova. Uslov: API ključ SEF naloga QoC i server.
+- [ ] **Program preporuka:** mesec dana besplatno za svakog preporučenog kupca (Worker licenci). Uslov: početak prodaje.
+- [ ] **Vodič „Otvori paušalnu agenciju“** (APR, podaci sa lične karte, potpis karticom). Usluga registracije samo uz knjigovođu partnera.
+- **Ne pravi se:** virtuelna kancelarija (adresa sedišta) i knjigovodstvene usluge. To su usluge koje traže prostoriju, prijem pošte, licenciranog knjigovođu i odgovornost za tuđe knjige; program ih ne može zameniti.
 
 **Otvorena pitanja za korisnika**
-- [ ] Paket i cena: fakture i KPO u paketu Poslovni (5.990 godišnje), ili novi paket „Paušal“. Paušalko košta 9.600 do 21.600 din godišnje.
-- [ ] Razgovor sa knjigovođom pre izrade: obavezni elementi fakture, kurs NBS, limit od 8 miliona i prihod iz inostranstva, rokovi PDV evidencije.
+- [ ] Cena paketa Paušal: predlog 3.990 din godišnje (Paušalko košta 9.600 do 21.600 godišnje). Upisana u aplikaciju i Worker, čeka potvrdu.
+- [ ] Razgovor sa knjigovođom (vidi „Nije provereno sa pravim podacima“).
 
 ## Druge upotrebe čitača i kartice
 

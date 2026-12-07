@@ -15,18 +15,24 @@ final class License: ObservableObject {
     private nonisolated static let publicKey = try! Curve25519.Signing.PublicKey(rawRepresentation: Data(base64Encoded: "41w/ol75MxteF1VA/XnBuj2EvJK8sVlRRdF6QOfTb6U=")!)
     static let trialDays = 30
 
-    enum Package: String, Comparable {
-        case licni, poslovni
-        var title: String { self == .licni ? "Lični" : "Poslovni" }
-        static func < (a: Package, b: Package) -> Bool { a == .licni && b == .poslovni }
+    /// Lični < Paušal < Poslovni: each package holds everything of the ones before it.
+    enum Package: String, Comparable, CaseIterable {
+        case licni, pausal, poslovni
+        var title: String {
+            switch self { case .licni: "Lični"; case .pausal: "Paušal"; case .poslovni: "Poslovni" }
+        }
+        private var rank: Int { Self.allCases.firstIndex(of: self)! }
+        static func < (a: Package, b: Package) -> Bool { a.rank < b.rank }
     }
 
     enum Feature {
         case sign, verify, contracts, pin, reminder, ePorezi          // Lični
+        case invoices, kpo, taxes, sef, pausalTools                   // Paušal
         case batchSign, guest, autoPrint, history, export, forms, autoType, members, vehicles  // Poslovni
         var package: Package {
             switch self {
             case .sign, .verify, .contracts, .pin, .reminder, .ePorezi: .licni
+            case .invoices, .kpo, .taxes, .sef, .pausalTools: .pausal
             default: .poslovni
             }
         }
@@ -47,6 +53,11 @@ final class License: ObservableObject {
             case .autoType: "Upiši u formu (⌃⌥V)"
             case .members: "Evidencija članova"
             case .vehicles: "Evidencija vozila"
+            case .invoices: "Fakture, predračuni, ponude i otpremnice"
+            case .kpo: "KPO knjiga i limiti od 6 i 8 miliona"
+            case .taxes: "Uplatnice za porez i doprinose, poreski kalendar"
+            case .sef: "eFaktura (SEF): slanje i ulazne fakture"
+            case .pausalTools: "Test samostalnosti i kalkulator"
             }
         }
     }
@@ -240,7 +251,7 @@ struct LicenseView: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(t("Licenca")).font(.system(size: 26, weight: .semibold)).tracking(-0.3)
-                    Text(t("Čitanje kartica, prikaz, štampa, PDF i kopiranje su besplatni zauvek. Ostale funkcije rade 30 dana besplatno, a posle toga uz paket Lični ili Poslovni."))
+                    Text(t("Čitanje kartica, prikaz, štampa, PDF i kopiranje su besplatni zauvek. Ostale funkcije rade 30 dana besplatno, a posle toga uz paket Lični, Paušal ili Poslovni."))
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Panel {
@@ -320,10 +331,12 @@ struct LicenseView: View {
                 Divider()
                 ForEach([License.Feature.sign, .verify, .contracts, .pin, .reminder, .ePorezi], id: \.title) { f in row(f.title, "Lični") }
                 Divider()
+                ForEach([License.Feature.invoices, .kpo, .taxes, .sef, .pausalTools], id: \.title) { f in row(f.title, "Paušal") }
+                Divider()
                 ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles], id: \.title) { f in row(f.title, "Poslovni") }
             }
             .font(.callout)
-            Text(t("Lični: 1.990 din godišnje, jedan računar. Poslovni: 5.990 din godišnje po računaru, sa popustom od 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
+            Text(t("Lični: 1.990 din godišnje, jedan računar. Paušal: 3.990 din godišnje, jedan računar, sadrži i sve iz paketa Lični. Poslovni sadrži sve iz oba paketa: 5.990 din godišnje po računaru, sa popustom od 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

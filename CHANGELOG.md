@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.33.0 (2026-12-07)
+
+- **Novi paket Paušal i nova sekcija „Paušal“ u bočnoj traci**, za preduzetnike paušalce. Sve ostaje na vašem Mac-u, bez naloga na tuđem serveru.
+- **Fakture i ostali dokumenti:** faktura, predračun, avansni račun, knjižno odobrenje, ponuda, otpremnica, narudžbenica i prijemnica. PDF sa svim podacima firme i kupca, napomenom da PDV nije obračunat (član 33) i NBS IPS QR kodom za plaćanje. Brojevi rastu sami po godini, u formatu koji sami odredite. Kupac fizičko lice se upisuje sa lične karte, bez JMBG-a na fakturi. Valute sa srednjim kursom NBS jednim klikom, faktura na srpskom ili engleskom. Ponuda i predračun postaju faktura jednim klikom, avans se odbija u konačnoj fakturi, faktura dobija otpremnicu ili knjižno odobrenje.
+- **Slanje i naplata:** PDF u novoj poruci u programu Mail, potpis ličnom kartom, uplate i delimične uplate, opomena za neplaćenu fakturu, ponavljajuće fakture (aplikacija na vreme pravi nacrt i javlja vam).
+- **eFaktura (SEF):** slanje fakture preko API ključa, provera pre slanja svega zbog čega SEF najčešće odbija fakturu, praćenje statusa, otkazivanje i storno. Ulazne eFakture: obaveštenje za svaku novu i 3 dana pre isteka roka od 15 dana, prihvatanje i odbijanje iz aplikacije. Ključ se čuva u Keychain-u. Postoji i demo okruženje za probu.
+- **KPO knjiga** se popunjava sama iz izdatih faktura, uz ručni unos, sa izvozom u PDF i Excel. Paket za knjigovođu: jedan folder sa KPO knjigom, spiskom i PDF-om svih dokumenata za godinu.
+- **Pregled:** prihod po mesecima, trake do limita od 6 i 8 miliona, neplaćene fakture, rokovi u narednih 30 dana i preporuke (na primer kada jedan kupac pređe 70% prihoda).
+- **Porezi:** iznosi sa poreskog rešenja, uplatnice sa QR kodom za svaki mesec (šifra 253), oznaka „plaćeno“ i podsetnik 7 dana pre roka i na dan roka. Sopstveni rokovi (komunalna taksa i drugo) i nalog za plaćanje sa QR kodom.
+- **Kupci, Magacin i Sati rada:** baza kupaca sa istorijom dokumenata i ugovorima (podsetnik 30 i 7 dana pre isteka), katalog usluga i proizvoda sa stanjem zalihe i normativima, evidencija sati rada po klijentu iz koje nastaje faktura.
+- **Alati:** test samostalnosti sa 9 kriterijuma, kalkulator poreza i doprinosa i spisak šifara plaćanja.
+- **Više firmi** u jednoj aplikaciji, svaka sa svojim kupcima, brojevima i KPO knjigom.
+- **Bočna traka:** sekcije se skupljaju i otvaraju klikom na naslov, uz kratku animaciju. Zatvorena sekcija u kojoj je otvoren ekran dobija tačku.
+- Paket Poslovni sada sadrži sve iz paketa Lični i Paušal.
+
 ## v2.32.3 (2026-12-06)
 
 - **Aplikacija se ponovo otvara sama kada ubacite karticu.** Posle više sati rada pozadinski deo koji prati čitač mogao je da prestane da primećuje karticu, pa se aplikacija nije otvarala. Sada svake dve sekunde proverava stvarno stanje čitača i odmah reaguje. Aplikacija se otvara i kada je kartica okrenuta naopako, da odmah vidite poruku da kartica ne može da se pročita.

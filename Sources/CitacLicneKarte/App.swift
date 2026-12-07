@@ -432,6 +432,27 @@ enum SelfTest {
         ok(License.verify(tok)?.trialStart == 1796258034, "license token verifies")
         ok(License.verify("eyJtYWMiOiIxMTIz" + tok.dropFirst(16)) == nil, "tampered license token refused")
         ok(License.macID.count == 32 && License.macID == License.macID, "mac id stable")
+        // Paušal: account check digits, IPS QR text, numbering, tax due date, PDF and UBL of a demo invoice
+        ok(IPSQR.account("160-0000000123456-54") == "160000000012345654", "IPS account 18 digits")
+        ok(IPSQR.account("160-0000000123456-55") == nil, "IPS account bad check digits refused")
+        let qr = IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 3596.13, code: "253", purpose: "Porez", model: "97", reference: "12-345") ?? ""
+        ok(qr.hasPrefix("K:PR|V:01|C:1|R:") && qr.contains("|I:RSD3596,13|") && qr.contains("|SF:253|") && qr.hasSuffix("|RO:9712-345"), "IPS QR text \(qr)")
+        ok(Money.parse(Money.format(6_160, decimals: 0)) == 6_160 && Money.parse("1.234.567,8") == 1_234_567.8 && Money.parse("117.2") == 117.2
+           && Money.parse("12345.6") == 12_345.6 && Money.parse("3,5") == 3.5, "money parse round trip")
+        ok(PausalStore.runningNumber("PR-12/2026") == 12 && PausalStore.runningNumber("7") == 7, "document running number")
+        var jan = DateComponents(); jan.year = 2026; jan.month = 1; jan.day = 20
+        let due = Calendar.current.dateComponents([.year, .month, .day], from: PausalStore.taxDue(for: Calendar.current.date(from: jan)!))
+        ok(due.year == 2026 && due.month == 2 && due.day == 15, "paušal tax due on the 15th of the next month")
+        let ps = PausalStore.demo()
+        if let f = ps.firm, let inv = ps.docs.first(where: { $0.kind == .invoice && $0.sentAt != nil }) {
+            let pdf = PausalPDF.render(inv, store: ps)
+            ok(pdf.map { $0.starts(with: Data("%PDF".utf8)) && $0.count > 3000 } == true, "invoice PDF")
+            try? pdf?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("eisprava-selftest-invoice.pdf"))
+            let xml = UBL.build(inv, firm: f, store: ps, exemption: (key: "PDV-RS-33", category: "SS"))
+            ok(xml.contains("urn:mfin.gov.rs:srbdt:2022") && xml.contains("schemeID=\"9948\">\(f.pib)<") && xml.contains("<cbc:InvoiceTypeCode>380<"), "UBL invoice")
+            ok(UBL.problems(inv, firm: f, store: ps).isEmpty, "demo invoice passes SEF checks: \(UBL.problems(inv, firm: f, store: ps))")
+            ok(!ps.kpo(year: Calendar.current.component(.year, from: Date())).isEmpty, "KPO from issued invoices")
+        } else { ok(false, "Paušal demo data") }
         if !bad.isEmpty { bad.forEach { print("FAIL:", $0) }; print("SELF-TEST FAILED (\(bad.count))"); exit(1) }
     }
 

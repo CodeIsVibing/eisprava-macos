@@ -63,7 +63,8 @@ Potreban je macOS 13 (Ventura) ili noviji, na Apple Silicon ili Intel Mac-u (Mac
 - **Proveri potpis:** ko je potpisao PDF, kada, i da li je dokument menjan posle potpisa (poređenje strana sa potpisanom verzijom, overa dokumenta). Prepoznaje MUP (lična karta), potpis u oblaku (eID) i Poštu.
 - **Predlog ili poruka:** forma za predloge i izveštaj kada čitač ili kartica nisu prepoznati, šalje se direktno iz aplikacije (Cloudflare Worker u folderu `worker/`). Za nepoznatu karticu ili čitač izveštaj se šalje i automatski, bez ličnih podataka (isključuje se u Podešavanjima).
 - **Vodič „Šta mi treba?“** za elektronski potpis: potpis telefonom, promena telefona, greške u aplikaciji ConsentID, istekao sertifikat, zaključan PIN.
-- **Licenca:** 30 dana sve funkcije besplatno. Posle toga čitanje, prikaz, štampa, PDF i kopiranje ostaju besplatni, a ostalo otključava ključ za paket Lični ili Poslovni (ekran „Licenca“ dole u bočnoj traci).
+- **Paušal (fakture, KPO, porezi, eFaktura):** fakture, predračuni, avansni računi, knjižna odobrenja, ponude, otpremnice, narudžbenice i prijemnice u PDF-u sa NBS IPS QR kodom; kupac sa lične karte; slanje mejlom i u eFakturu (SEF) preko API ključa; ulazne eFakture sa podsetnikom pre isteka roka od 15 dana; KPO knjiga koja se vodi sama; limiti od 6 i 8 miliona; uplatnice za porez i doprinose sa QR kodom i podsetnikom; kupci, magacin, sati rada, test samostalnosti; više firmi u jednoj aplikaciji. Podaci ostaju na Mac-u.
+- **Licenca:** 30 dana sve funkcije besplatno. Posle toga čitanje, prikaz, štampa, PDF i kopiranje ostaju besplatni, a ostalo otključava ključ za paket Lični, Paušal ili Poslovni (ekran „Licenca“ dole u bočnoj traci).
 - **Podešavanja (Cmd + zarez):** pismo, štampa odmah po čitanju, lista očitanih, ePorezi i automatski izveštaji.
 - **Ažuriranje:** dugme „Proveri ažuriranja“ u bočnoj traci i u meniju. Kada izađe nova verzija, aplikacija je instalira jednim klikom sa GitHub-a.
 

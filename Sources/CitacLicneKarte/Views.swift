@@ -3,6 +3,7 @@ import UserNotifications
 
 enum Route: Hashable {
     case live, firefox, pin, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
+    case pausal(PausalTab)
     case doc(UUID)
 }
 
@@ -17,14 +18,15 @@ struct RootView: View {
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var query = ""
     @State private var confirmClear = false
-    /// The search field shows only when the read list no longer fits and gets a scroll bar.
+    /// The search field shows only when the sidebar no longer fits (and there is a read list to search).
     @State private var listHeight: CGFloat = 0
     @State private var viewportHeight: CGFloat = 0
-    private var showSearch: Bool { listHeight > viewportHeight + 1 || !query.isEmpty }
+    private var showSearch: Bool { (listHeight > viewportHeight + 1 && !monitor.history.isEmpty) || !query.isEmpty }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            // Fixed part (reader and tools) on top; the read list below scrolls on its own.
+            // One scroll for everything: the sections close like an accordion, the read list follows below.
+            ScrollView {
             VStack(alignment: .leading, spacing: 2) {
                 SidebarRow(route: .live, selection: $monitor.route) {
                     Label { Text(t("Kartica u čitaču")) } icon: { StatusDot(color: monitor.state.color) }
@@ -32,33 +34,44 @@ struct RootView: View {
                 .help(t("Podaci sa kartice koja je u čitaču: pregled, štampa i PDF. Boja tačke pokazuje stanje čitača."))
                 // Grouped by what a person wants to do, in plain words: own card, documents, work with clients.
                 // Within a group, shortest name first.
-                section("Moja lična karta")
-                SidebarRow(route: .pin, selection: $monitor.route, locked: !license.allows(.pin)) { Label(t("Promena PIN-a"), systemImage: "key") }
-                    .help(t("Promena PIN-a lične karte i broj preostalih pokušaja."))
-                SidebarRow(route: .signature, selection: $monitor.route) { Label(t("Potpis u oblaku"), systemImage: "signature") }
-                    .help(t("Besplatan državni potpis u oblaku (eID) i aplikacija ConsentID: kako se dobija i koristi."))
-                SidebarRow(route: .firefox, selection: $monitor.route) {
-                    Label(t("Prijava na portale"), systemImage: firefox.systemDriver || firefox.ready ? "checkmark.seal" : "exclamationmark.triangle")
+                SidebarGroup("Moja lična karta", routes: [.pin, .signature, .firefox], selection: monitor.route) {
+                    SidebarRow(route: .pin, selection: $monitor.route, locked: !license.allows(.pin)) { Label(t("Promena PIN-a"), systemImage: "key") }
+                        .help(t("Promena PIN-a lične karte i broj preostalih pokušaja."))
+                    SidebarRow(route: .signature, selection: $monitor.route) { Label(t("Potpis u oblaku"), systemImage: "signature") }
+                        .help(t("Besplatan državni potpis u oblaku (eID) i aplikacija ConsentID: kako se dobija i koristi."))
+                    SidebarRow(route: .firefox, selection: $monitor.route) {
+                        Label(t("Prijava na portale"), systemImage: firefox.systemDriver || firefox.ready ? "checkmark.seal" : "exclamationmark.triangle")
+                    }
+                    .help(t("Prijava ličnom kartom na eUpravu, ePorezi, eFakturu i druge državne portale."))
                 }
-                .help(t("Prijava ličnom kartom na eUpravu, ePorezi, eFakturu i druge državne portale."))
-                section("Dokumenti")
-                SidebarRow(route: .contract, selection: $monitor.route, locked: !license.allows(.contracts)) { Label(t("Ugovori"), systemImage: "doc.text") }
-                    .help(t("Ugovori između dve strane (kupoprodaja vozila ili stvari, zakup stana, zajam novca, priznanica): podaci sa kartica se upisuju sami."))
-                SidebarRow(route: .verify, selection: $monitor.route, locked: !license.allows(.verify)) { Label(t("Proveri potpis"), systemImage: "checkmark.shield") }
-                    .help(t("Proverava ko je potpisao PDF, da li potpis važi i da li je dokument menjan posle potpisa."))
-                SidebarRow(route: .sign, selection: $monitor.route, locked: !license.allows(.sign)) { Label(t("Potpiši dokument"), systemImage: "square.and.pencil") }
-                    .help(t("Elektronski potpis PDF-a i Word dokumenata ličnom kartom, jednim klikom."))
-                section("Za firme")
-                SidebarRow(route: .forms, selection: $monitor.route, locked: !license.allows(.forms)) { Label(t("Obrasci"), systemImage: "list.clipboard") }
-                    .help(t("Identifikacija stranke, otkupni list, pristupnica, prijava za auto školu, sezonski i povremeni poslovi, komisiona prodaja vozila."))
-                SidebarRow(route: .guest, selection: $monitor.route, locked: !license.allows(.guest)) { Label(t("Prijava gosta"), systemImage: "bed.double") }
-                    .help(t("Podaci gosta poređani kao u eTurista, za prepisivanje jednim klikom po polju."))
-                SidebarRow(route: .autoType, selection: $monitor.route, locked: !license.allows(.autoType)) { Label(t("Upiši u formu"), systemImage: "keyboard") }
-                    .help(t("Prečica ⌃⌥V kuca podatke sa kartice u bilo koji formular, polje po polje."))
-                SidebarRow(route: .vehicles, selection: $monitor.route, locked: !license.allows(.vehicles)) { Label(t("Evidencija vozila"), systemImage: "car.2") }
-                    .help(t("Za auto servise, vulkanizere, perionice i tehničke preglede: vozila sa saobraćajne, dolasci, kilometraža, sledeći servis."))
-                SidebarRow(route: .members, selection: $monitor.route, locked: !license.allows(.members)) { Label(t("Evidencija članova"), systemImage: "person.2") }
-                    .help(t("Članovi teretana, klubova i biblioteka: upis karticom, dolasci, fotografije, pretraga i statistika."))
+                SidebarGroup("Dokumenti", routes: [.contract, .verify, .sign], selection: monitor.route) {
+                    SidebarRow(route: .contract, selection: $monitor.route, locked: !license.allows(.contracts)) { Label(t("Ugovori"), systemImage: "doc.text") }
+                        .help(t("Ugovori između dve strane (kupoprodaja vozila ili stvari, zakup stana, zajam novca, priznanica): podaci sa kartica se upisuju sami."))
+                    SidebarRow(route: .verify, selection: $monitor.route, locked: !license.allows(.verify)) { Label(t("Proveri potpis"), systemImage: "checkmark.shield") }
+                        .help(t("Proverava ko je potpisao PDF, da li potpis važi i da li je dokument menjan posle potpisa."))
+                    SidebarRow(route: .sign, selection: $monitor.route, locked: !license.allows(.sign)) { Label(t("Potpiši dokument"), systemImage: "square.and.pencil") }
+                        .help(t("Elektronski potpis PDF-a i Word dokumenata ličnom kartom, jednim klikom."))
+                }
+                SidebarGroup("Paušal", routes: PausalTab.allCases.map { .pausal($0) }, selection: monitor.route) {
+                    ForEach(PausalTab.sidebarOrder) { tab in
+                        SidebarRow(route: .pausal(tab), selection: $monitor.route, locked: !license.allows(tab.feature)) {
+                            Label { Text(t(tab.title)) } icon: { Image(systemName: tab.symbol) }
+                        }
+                        .help(t(tab.help))
+                    }
+                }
+                SidebarGroup("Za firme", routes: [.forms, .guest, .autoType, .vehicles, .members], selection: monitor.route) {
+                    SidebarRow(route: .forms, selection: $monitor.route, locked: !license.allows(.forms)) { Label(t("Obrasci"), systemImage: "list.clipboard") }
+                        .help(t("Identifikacija stranke, otkupni list, pristupnica, prijava za auto školu, sezonski i povremeni poslovi, komisiona prodaja vozila."))
+                    SidebarRow(route: .guest, selection: $monitor.route, locked: !license.allows(.guest)) { Label(t("Prijava gosta"), systemImage: "bed.double") }
+                        .help(t("Podaci gosta poređani kao u eTurista, za prepisivanje jednim klikom po polju."))
+                    SidebarRow(route: .autoType, selection: $monitor.route, locked: !license.allows(.autoType)) { Label(t("Upiši u formu"), systemImage: "keyboard") }
+                        .help(t("Prečica ⌃⌥V kuca podatke sa kartice u bilo koji formular, polje po polje."))
+                    SidebarRow(route: .vehicles, selection: $monitor.route, locked: !license.allows(.vehicles)) { Label(t("Evidencija vozila"), systemImage: "car.2") }
+                        .help(t("Za auto servise, vulkanizere, perionice i tehničke preglede: vozila sa saobraćajne, dolasci, kilometraža, sledeći servis."))
+                    SidebarRow(route: .members, selection: $monitor.route, locked: !license.allows(.members)) { Label(t("Evidencija članova"), systemImage: "person.2") }
+                        .help(t("Članovi teretana, klubova i biblioteka: upis karticom, dolasci, fotografije, pretraga i statistika."))
+                }
 
                 if !monitor.history.isEmpty {
                     let shown = monitor.history.filter { $0.matches(query) }
@@ -81,7 +94,6 @@ struct RootView: View {
                     }
                     .help(t("Kartice očitane danas. Lista se briše na kraju dana."))
                     .padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 2)
-                    ScrollView {
                         VStack(alignment: .leading, spacing: 2) {
                             ForEach(shown) { d in
                                 SidebarRow(route: .doc(d.id), selection: $monitor.route) {
@@ -99,19 +111,19 @@ struct RootView: View {
                             }
                         }
                         .padding(.bottom, 8)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
-                    }
-                    .scrollIndicators(.automatic)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
                 } else {
                     if !license.allows(.history) {
                         Label(t("Lista očitanih: paket Poslovni"), systemImage: "lock").font(.caption).foregroundStyle(.secondary)
                             .padding(.horizontal, 10).padding(.top, 14)
                     }
-                    Spacer(minLength: 0)
                 }
             }
             .padding(.horizontal, 10).padding(.top, 6)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
+            }
+            .scrollIndicators(.automatic)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .modifier(SidebarSearch(enabled: showSearch, query: $query))
             .confirmationDialog(t("Isprazniti listu očitanih?"), isPresented: $confirmClear) {
@@ -159,6 +171,7 @@ struct RootView: View {
                 case .contact: ContactView()
                 case .license: LicenseView()
                 case .history: HistoryView().requires(.history)
+                case .pausal(let tab): PausalView(tab: tab).requires(tab.feature)
                 case .doc(let id):
                     if let d = monitor.history.first(where: { $0.id == id }) { DocumentView(doc: d, fromHistory: true) }
                     else { LiveView() }
@@ -186,6 +199,9 @@ struct RootView: View {
             if CommandLine.arguments.contains("--show-contact") { monitor.route = .contact }
             if CommandLine.arguments.contains("--show-license") { monitor.route = .license }
             if CommandLine.arguments.contains("--show-history") { monitor.route = .history }
+            // --show-pausal=<tab>: one argument, a bare word after a flag would be opened as a file
+            if let a = CommandLine.arguments.first(where: { $0.hasPrefix("--show-pausal=") }),
+               let tab = PausalTab(rawValue: String(a.dropFirst("--show-pausal=".count))) { monitor.route = .pausal(tab) }
             await updater.checkIfStale()
             // --auto-update: runs the same update as the Ažuriraj button (used to test updates)
             if CommandLine.arguments.contains("--auto-update"), case .available = updater.state {
@@ -201,10 +217,63 @@ struct RootView: View {
     }
 }
 
-extension RootView {
-    func section(_ title: String) -> some View {
-        Text(t(title)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            .padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 2)
+/// Sidebar section that opens and closes like an accordion. The rows slide down from under the
+/// header and fade in; closing runs the same path back. Critically damped spring (no overshoot),
+/// so a toggle that is clicked again mid-way turns around from where it is. Reduce Motion: fade only.
+/// Closed sections are remembered. A closed section that holds the open screen shows a dot.
+struct SidebarGroup<Content: View>: View {
+    let title: String
+    let routes: [Route]
+    let selection: Route?
+    @ViewBuilder let content: Content
+    @AppStorage("sidebarClosed") private var closedList = ""
+    @State private var hover = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(_ title: String, routes: [Route], selection: Route?, @ViewBuilder content: () -> Content) {
+        self.title = title; self.routes = routes; self.selection = selection; self.content = content()
+    }
+
+    private var open: Bool { !closedList.split(separator: "|").contains(Substring(title)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Button(action: toggle) {
+                HStack(spacing: 6) {
+                    Text(t(title)).font(.caption.weight(.semibold))
+                    if !open, let s = selection, routes.contains(s) {
+                        Circle().fill(Color.brand).frame(width: 5, height: 5).transition(.opacity)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                        .opacity(hover || !open ? 1 : 0.55)
+                }
+                .foregroundStyle(hover ? Color.primary.opacity(0.75) : Color.secondary)
+                .padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hover = $0 }
+            .animation(.easeOut(duration: 0.2), value: hover)
+            .help(t(open ? "Sakrij stavke ovog dela" : "Prikaži stavke ovog dela"))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(t(open ? "otvoreno" : "zatvoreno"))
+
+            if open {
+                VStack(alignment: .leading, spacing: 2) { content }
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .clipped()
+    }
+
+    private func toggle() {
+        var set = closedList.split(separator: "|").map(String.init).filter { !$0.isEmpty }
+        if open { set.append(title) } else { set.removeAll { $0 == title } }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.32, dampingFraction: 1)) {
+            closedList = set.joined(separator: "|")
+        }
     }
 }
 

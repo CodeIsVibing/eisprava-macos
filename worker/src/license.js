@@ -183,12 +183,12 @@ async function devices(req, env) {
 }
 
 // Issues keys (until the payment flow exists). Needs the ADMIN_KEY secret.
-// Body: { pkg: "licni" | "poslovni", count, months = 12, email, order, send }.
+// Body: { pkg: "licni" | "pausal" | "poslovni", count, months = 12, email, order, send }.
 // With send: true the license email goes to the owner's address (TO), to check it end to end.
 async function issue(req, env) {
   if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return new Response("Not found", { status: 404 });
   const m = await req.json().catch(() => ({}));
-  if (!PACKAGES[m.pkg]) return json({ ok: false, error: "pkg: licni ili poslovni" }, 400);
+  if (!PACKAGES[m.pkg]) return json({ ok: false, error: "pkg: licni, pausal ili poslovni" }, 400);
   const count = Math.min(Math.max(parseInt(m.count) || 1, 1), 100);
   const until = new Date();
   until.setMonth(until.getMonth() + (parseInt(m.months) || 12));
