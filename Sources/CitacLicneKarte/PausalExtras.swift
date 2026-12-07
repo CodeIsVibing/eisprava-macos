@@ -411,19 +411,34 @@ private struct ArchiveRow: View {
 
 // MARK: - SEF guide
 
-struct SEFGuide: View {
+/// Numbered how-to sheet with a link to the portal it is about.
+struct Guide: View {
+    let title: String
+    let steps: [(String, String)]
+    let link: (String, String)
     @Environment(\.dismiss) private var dismiss
-    private let steps: [(String, String)] = [
+
+    static let sef = Guide(title: "Kako se otvara eFaktura", steps: [
         ("Prijava na eFakturu", "Otvorite efaktura.mfin.gov.rs i prijavite se ličnom kartom (eIsprava to omogućava u svakom pregledaču, deo „Prijava na portale“)."),
         ("Registracija firme", "Prvi put sistem traži registraciju firme. Tip korisnika birate jednom i kasnije ne može da se promeni: paušalac van PDV-a bira da nije obveznik PDV-a. Ako niste sigurni, pitajte knjigovođu pre potvrde."),
         ("Posle registracije", "Sve fakture firmama koje su u eFakturi idu kroz eFakturu, i to u tekućoj i sledećoj godini. Fizičkim licima i strancima i dalje šaljete PDF."),
         ("API ključ", "U eFakturi otvorite Podešavanja, pa API upravljanje, i napravite ključ. Kopirajte ga i upišite ovde, u polje API ključ."),
         ("Proba", "Za probu bez pravih faktura uključite demo okruženje (demoefaktura.mfin.gov.rs); za demo se pravi poseban ključ na demo portalu."),
         ("Svakodnevni rad", "Aplikacija proverava ulazne fakture na 30 minuta i javlja svaku novu. Ulaznu fakturu prihvatite ili odbijte u roku od 15 dana, inače se smatra odbijenom."),
-    ]
+    ], link: ("Otvori eFakturu", "https://efaktura.mfin.gov.rs"))
+
+    static let taxDecision = Guide(title: "Kako se preuzima poresko rešenje", steps: [
+        ("Prijava na ePorezi", "Otvorite eporezi.purs.gov.rs i prijavite se ličnom kartom. eIsprava to omogućava bez programa SmartBox (deo „Prijava na portale“, ePorezi)."),
+        ("Izbor obveznika", "Posle prijave izaberite PIB svoje paušalne radnje, ne lični JMBG, jer se rešenje vodi na radnju."),
+        ("Poresko sanduče", "Otvorite Poresko sanduče (eSanduče). Rešenje se zove npr. „Rešenje o utvrđivanju akontacija poreza i doprinosa“. Kliknite Preuzmi i sačuvajte PDF. Rešenje ne stiže poštom ni mejlom; ako su u ePorezima upisani kontakt podaci, stiže samo obaveštenje."),
+        ("U arhivu", "U eIspravi otvorite Arhiva i prevucite PDF, kategorija Poresko rešenje. Tako ulazi u rezervnu kopiju i u paket za knjigovođu."),
+        ("Iznosi za uplatnice", "Na ovom ekranu upišite iz rešenja mesečni iznos poreza i svakog doprinosa, račun i poziv na broj. Uplatnice sa QR kodom se onda prave same."),
+        ("Novo rešenje", "Novo rešenje stiže za svaku godinu i posle svake izmene. Proverite sanduče na početku godine i upišite nove iznose. Ako se iznosi ne slažu sa vašim podacima, javite se knjigovođi odmah, jer je rok za žalbu kratak."),
+    ], link: ("Otvori ePorezi", "https://eporezi.purs.gov.rs"))
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(t("Kako se otvara eFaktura")).font(.title2.weight(.semibold))
+            Text(t(title)).font(.title2.weight(.semibold))
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                 HStack(alignment: .top, spacing: 12) {
                     Text("\(i + 1)").font(.callout.weight(.semibold).monospacedDigit()).frame(width: 24, height: 24).background(Circle().fill(.quaternary))
@@ -434,7 +449,7 @@ struct SEFGuide: View {
                 }
             }
             HStack {
-                Button(t("Otvori eFakturu")) { NSWorkspace.shared.open(URL(string: "https://efaktura.mfin.gov.rs")!) }.buttonStyle(SoftButtonStyle())
+                Button(t(link.0)) { NSWorkspace.shared.open(URL(string: link.1)!) }.buttonStyle(SoftButtonStyle())
                 Spacer()
                 Button(t("Zatvori")) { dismiss() }.buttonStyle(SoftButtonStyle(prominent: true)).keyboardShortcut(.defaultAction)
             }

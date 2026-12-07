@@ -414,7 +414,7 @@ struct LiveView: View {
             case .read:
                 if let d = monitor.current { DocumentView(doc: d, fromHistory: false) }
             case .noReader:
-                Prompt(symbol: "cable.connector.horizontal", tint: .secondary,
+                Prompt(symbol: "cable.connector.horizontal", tint: .orange, pulse: true,
                        title: "Priključite čitač kartica",
                        text: "Čitač ide u USB priključak. macOS ga prepoznaje sam, poseban drajver nije potreban.",
                        secondary: ("Čitač je priključen, ali se ne vidi", report))

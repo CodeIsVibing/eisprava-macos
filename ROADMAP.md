@@ -273,7 +273,7 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 - [x] Otkazivanje (pre prihvatanja) i storno (posle prihvatanja) iz same fakture.
 - [x] **Ulazne fakture:** provera svakih 30 minuta, obaveštenje za svaku novu i 3 dana pre isteka roka od 15 dana; prihvatanje, odbijanje sa razlogom i PDF iz aplikacije.
 - [x] Izdata faktura sama ide u KPO i u limite.
-- [ ] eOtpremnice za privatni sektor (obaveza od 1.10.2027, datum potvrditi).
+- [ ] eOtpremnice za privatni sektor (obaveza od 1.10.2027 po više izvora). Istraženo 07.12.2026: poseban portal eotpremnica.efaktura.gov.rs sa sopstvenim API-jem i demo okruženjem; dokument je UBL 2.1 DespatchAdvice, uz potvrdu prijema (ReceiptAdvice) i odgovor (ApplicationResponse); uloge pošiljalac, primalac i prevoznik. Tiče se samo onih koji šalju robu drugim firmama, paušalci koji prodaju usluge je ne koriste. Praviti posle provere eFakture na SEF demo okruženju, oko sredine 2027, po važećem tehničkom uputstvu sa portala.
 - [ ] Za PDV obveznike, kasnije: pojedinačna i zbirna PDV evidencija, interne fakture, evidencija otkupa od poljoprivrednika (od 1.7.2027).
 
 **C. KPO i limiti**
@@ -286,7 +286,7 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 - [x] Uplatnice sa IPS QR kodom (šifra 253) za svaki mesec iz podataka sa rešenja, u PDF-u, sa oznakom „plaćeno“.
 - [x] Unos iznosa, računa i poziva na broj sa rešenja.
 - [x] Arhiva rešenja i dokumenata firme (v2.34.0).
-- [ ] Uputstvo kako se rešenje preuzima sa ePoreza.
+- [x] Uputstvo kako se rešenje preuzima sa ePoreza (v2.37.0, dugme na ekranu Porezi).
 - [x] Podsetnik 7 dana pred rok i na dan roka (15. u mesecu), sopstveni rokovi (komunalna taksa i drugo) sa podsetnikom.
 - [x] Nalog za plaćanje sa QR kodom i spiskom šifara plaćanja.
 - [x] Sačuvani primaoci za naloge i PDF naloga (v2.34.0).

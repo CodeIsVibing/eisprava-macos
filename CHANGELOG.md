@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.37.0 (2026-12-07)
+
+- **Uputstvo za poresko rešenje.** Na ekranu Porezi novo dugme „Kako se preuzima rešenje“ vodi kroz prijavu na ePorezi, poresko sanduče, čuvanje rešenja u arhivi i upis iznosa za uplatnice.
+- **Ekran „Priključite čitač kartica“** sada izgleda kao ekran koji čeka karticu: ista boja i isto blago pulsiranje ikonice.
+
 ## v2.36.0 (2026-12-07)
 
 - **Nova podela paketa.** Paušal i Poslovni su sada odvojeni paketi, a novi paket Sve sadrži oba. Lični je deo svakog paketa. Čitanje, prikaz, štampa, PDF i kopiranje ostaju besplatni, bez roka.

@@ -666,6 +666,7 @@ struct TaxesView: View {
     @State private var slip: Date?
     @State private var order = PaymentOrder()
     @State private var showOrder = false
+    @State private var showDecisionGuide = false
     @State private var newDeadline = Deadline(firmID: UUID())
 
     struct PaymentOrder {
@@ -680,6 +681,7 @@ struct TaxesView: View {
 
     var body: some View {
         PausalScreen(title: "Porezi", subtitle: "Mesečni porez i doprinosi sa poreskog rešenja, uplatnice sa QR kodom i podsetnici za rokove.") {
+            Button(t("Kako se preuzima rešenje")) { showDecisionGuide = true }.buttonStyle(SoftButtonStyle())
             Button(t("Nalog za plaćanje")) { showOrder = true }.buttonStyle(SoftButtonStyle())
                 .help(t("Bilo koji nalog za plaćanje sa NBS IPS QR kodom, za skeniranje u m-banking aplikaciji."))
         } content: {
@@ -704,6 +706,7 @@ struct TaxesView: View {
             if let f = store.firm { TaxSlips(firm: f, month: m.date) }
         }
         .sheet(isPresented: $showOrder) { PaymentOrderSheet(order: $order) }
+        .sheet(isPresented: $showDecisionGuide) { Guide.taxDecision }
     }
 
     struct SlipMonth: Identifiable { let date: Date; var id: Date { date } }
@@ -951,7 +954,7 @@ struct SEFView: View {
         }
         .onAppear { if let f = store.firmID { keySaved = PausalSecrets.apiKey(f) != nil } }
         .onChangeOf(store.firmID) { _, f in keySaved = f.map { PausalSecrets.apiKey($0) != nil } ?? false; key = "" }
-        .sheet(isPresented: $showGuide) { SEFGuide() }
+        .sheet(isPresented: $showGuide) { Guide.sef }
         .sheet(item: $reject) { i in
             VStack(alignment: .leading, spacing: 12) {
                 Text(t("Odbiti fakturu \(i.number)?")).font(.title3.weight(.semibold))
