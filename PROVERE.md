@@ -79,6 +79,7 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 
 ### 4.1 Prijava na portale (eID, eUprava, eFaktura, ePorezi)
 - [x] Chrome: prijava na eid.gov.rs sa PIN-om prošla 07.12.2026.
+- [x] Safari: prijava prošla 07.12.2026, bez PIN-a jer je kartica ostala otključana posle Chrome-a. Ponoviti sa tek ubačenom karticom, da se vidi prozor za PIN.
 - [ ] 1. Ubacite karticu. Sačekajte da eIsprava prikaže podatke i broj pokušaja PIN-a (treba da piše 3).
 - [ ] 2. Ako se na vrhu ekrana pojavi narandžasta poruka da prijava u pregledaču ne radi, izvadite karticu i ubacite je ponovo.
 - [ ] 3. Zatvorite pregledač do kraja (⌘Q), pa ga otvorite. Pregledač čita listu sertifikata samo pri pokretanju.
