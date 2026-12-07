@@ -455,6 +455,10 @@ enum SelfTest {
             ok(FirstSteps.steps(ps).filter { !$0.optional }.allSatisfy(\.done), "demo firm passes first steps: \(FirstSteps.steps(ps).filter { !$0.done && !$0.optional }.map(\.id))")
             var bad = f; bad.pib = "123"; bad.accounts = []
             ok(FirstSteps.firmProblems(bad) == ["ispravan PIB", "tekući račun"], "firm problems listed")
+            ok(ActivityCodes.all.count == 651 && ActivityCodes.sectors.count == 22, "KD 2025 has 651 groups in 22 sectors")
+            ok(ActivityCodes.change("6201").map(\.code) == ["62.10"] && ActivityCodes.change("56.10").count == 2, "KD 2010 codes map to KD 2025")
+            ok(ActivityCodes.change("6210").isEmpty && ActivityCodes.code("6210")?.sector == "K", "KD 2025 code is known")
+            ok(ActivityCodes.search("6201").contains { $0.code == "62.10" } && !ActivityCodes.search("frizer").isEmpty, "activity search")
             // A file written before 2.34 (no attachments, archive, payees) still opens
             let old = Data(#"{"firms":[],"docs":[],"taxPaid":["x"]}"#.utf8)
             ok((try? JSONDecoder().decode(PausalData.self, from: old))?.taxPaid == ["x"], "older pausal.json decodes")

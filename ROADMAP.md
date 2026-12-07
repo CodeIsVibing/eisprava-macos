@@ -229,6 +229,8 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 
 **Urađeno u v2.33.0 i v2.34.0:** novi paket **Paušal** (između Lični i Poslovni; Poslovni sadrži sve iz oba) i nova sekcija „Paušal“ u bočnoj traci, sa ekranima Pregled, Fakture, Kupci, Magacin, Sati rada, KPO knjiga, Porezi, eFaktura, Alati i Firma. Podaci su u `pausal.json` u folderu aplikacije (ulazi u rezervnu kopiju), SEF API ključ u Keychain-u. Sekcije bočne trake se skupljaju i otvaraju (harmonika).
 
+**Šifre delatnosti (v2.35.0):** ceo spisak KD 2025 (651 grupa, 22 sektora) iz fajlova Republičkog zavoda za statistiku, sa tabelom prelaza iz KD 2010. Na ekranu Firma izbor sa spiska i upozorenje kada je upisana stara šifra; na ekranu Alati pretraga po šifri ili reči. Kada RZS objavi izmenu, podaci se ponovo generišu iz njihovih xlsx fajlova.
+
 **Prvi koraci (v2.34.0):** na ekranu Pregled lista koraka koja se štiklira sama iz podataka: podaci firme, šifra delatnosti, poresko rešenje, prvi kupac, prva izdata faktura; opciono logo i eFaktura. Faktura ne može da se izda dok podaci firme (naziv, adresa, PIB, matični broj, tekući račun) nisu ispravni.
 
 **Nedostaci u odnosu na konkurenciju (odluka korisnika 07.12.2026: praviti uz Windows i Android verziju):**

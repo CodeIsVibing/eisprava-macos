@@ -1113,10 +1113,11 @@ struct ToolsView: View {
     private var rates: [Double] { ratesText.split(separator: ";").map { Double($0) ?? 0 } + [0, 0, 0, 0] }
 
     var body: some View {
-        PausalScreen(title: "Alati", subtitle: "Test samostalnosti, kalkulator obaveza i šifre plaćanja.") {
+        PausalScreen(title: "Alati", subtitle: "Test samostalnosti, kalkulator obaveza, šifre plaćanja i šifre delatnosti.") {
             test
             calculator
             codes
+            card("Šifre delatnosti") { ActivityCodeList() }
         }
     }
 
@@ -1189,6 +1190,7 @@ struct FirmView: View {
     @ObservedObject private var store = PausalStore.shared
     @State private var newAccount = ""
     @State private var confirmDelete = false
+    @State private var pickCode = false
 
     private func bind<V>(_ kp: WritableKeyPath<Firm, V>) -> Binding<V> {
         Binding(get: { store.firm![keyPath: kp] }, set: { v in guard var f = store.firm else { return }; f[keyPath: kp] = v; store.update(f) })
@@ -1217,7 +1219,23 @@ struct FirmView: View {
                                 if !f.mb.isEmpty && !Company.validMB(f.mb) { Text(t("Matični broj ima 8 cifara")).font(.caption).foregroundStyle(.orange) }
                             }
                         }
-                        FormRow(label: "Šifra delatnosti") { field("npr. 6201", bind(\.activity), width: 140) }
+                        FormRow(label: "Šifra delatnosti") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    field("npr. 6210", bind(\.activity), width: 140)
+                                    Button(t("Izaberi sa spiska…")) { pickCode = true }.buttonStyle(.plain).foregroundStyle(Color.brand)
+                                }
+                                if let c = ActivityCodes.code(f.activity) { Text(t(c.name)).font(.caption).foregroundStyle(.secondary) }
+                                let change = ActivityCodes.change(f.activity)
+                                if !change.isEmpty {
+                                    Text(t("Od 1.1.2027. važi nova klasifikacija (KD 2025) i ova šifra prelazi u: \(change.map { "\($0.code) \($0.name)" }.joined(separator: "; ")). APR šifru menja sam, bez zahteva. Izaberite novu kada je APR potvrdi."))
+                                        .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                                } else if !f.activity.isEmpty && ActivityCodes.code(f.activity) == nil {
+                                    Text(t("Šifra ne postoji u klasifikaciji KD 2025.")).font(.caption).foregroundStyle(.orange)
+                                }
+                            }
+                            .sheet(isPresented: $pickCode) { ActivityCodePicker { code in var x = f; x.activity = code.filter(\.isNumber); store.update(x) } }
+                        }
                         FormRow(label: "Kontakt") { HStack { field("Mejl", bind(\.email)); field("Telefon", bind(\.phone), width: 160) } }
                         FormRow(label: "Sajt") { field("", bind(\.website)) }
                     }

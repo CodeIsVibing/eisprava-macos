@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.35.0 (2026-12-07)
+
+- **Šifre delatnosti.** Ceo spisak nove klasifikacije KD 2025 (Sl. glasnik RS 91/2026, važi od 1.1.2027) sa 651 šifrom u 22 sektora, preuzet iz zvaničnih fajlova Republičkog zavoda za statistiku.
+- Na ekranu Firma šifra se bira sa spiska, a ispod polja piše naziv delatnosti. Ako je upisana stara šifra iz KD 2010, aplikacija pokazuje u koje nove šifre prelazi i napominje da APR promenu radi sam.
+- Na ekranu Alati nova kartica za pretragu šifri po broju ili reči. Pretraga po staroj šifri pokazuje i nove šifre u koje ona prelazi.
+
 ## v2.34.0 (2026-12-07)
 
 - **Prvi koraci na ekranu Pregled.** Lista onoga što treba podesiti pre prve fakture: podaci firme, šifra delatnosti, iznosi sa poreskog rešenja, prvi kupac i prva izdata faktura, uz opcioni logo i eFakturu. Koraci se štikliraju sami čim su podaci ispravno upisani, a klik na korak otvara deo gde se podešava.
