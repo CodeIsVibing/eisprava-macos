@@ -75,11 +75,12 @@ Korisni linkovi:
 
 Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi broj preostalih pokušaja PIN-a (ekran sa podacima kartice). PIN upisujte samo kada piše 3. Ako piše manje, stanite i javite mi.
 
-**Pre svake probe sa karticom:** posle svakog ažuriranja eIsprave izvadite karticu iz čitača i ubacite je ponovo. Ažuriranje gasi sistemski drajver kartice, a macOS ga ponovo pokreće tek kada se kartica ubaci. Bez toga pregledač nema sertifikat i eID javlja „Greška“.
+**Ako prijava javi „Greška“:** izvadite karticu iz čitača i ubacite je ponovo, pa zatvorite pregledač sa ⌘Q i otvorite ga. Od verzije 2.37.2 drajver posle ažuriranja sam ponovo učita karticu, pa ovo treba retko.
 
 ### 4.1 Prijava na portale (eID, eUprava, eFaktura, ePorezi)
-- [ ] 1. Izvadite karticu i ubacite je ponovo. Sačekajte da eIsprava prikaže podatke i broj pokušaja PIN-a (treba da piše 3).
-- [ ] 2. Ako se na vrhu ekrana pojavi narandžasta poruka da prijava u pregledaču ne radi, ponovite korak 1.
+- [x] Chrome: prijava na eid.gov.rs sa PIN-om prošla 07.12.2026.
+- [ ] 1. Ubacite karticu. Sačekajte da eIsprava prikaže podatke i broj pokušaja PIN-a (treba da piše 3).
+- [ ] 2. Ako se na vrhu ekrana pojavi narandžasta poruka da prijava u pregledaču ne radi, izvadite karticu i ubacite je ponovo.
 - [ ] 3. Zatvorite pregledač do kraja (⌘Q), pa ga otvorite. Pregledač čita listu sertifikata samo pri pokretanju.
 - [ ] 4. Otvorite https://eid.gov.rs, izaberite „Kvalifikovani elektronski sertifikat“, pa „Prijavite se“.
 - [ ] 5. Pregledač nudi sertifikat sa vašim imenom. Izaberite ga i potvrdite.

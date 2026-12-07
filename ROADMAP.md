@@ -40,7 +40,7 @@ Plan, po uzoru na srb-id-pkcs11 (`src/smart-card/Card.zig`):
 5. Potpis: MSE SET `00 22 41 B6` (`80 01 <alg> 84 02 <ključ>`), pa PSO `00 2A 9E <p2>` sa Le 256. Identifikatori ključeva se čitaju iz PKCS#15 indeksa, kao u srb-id-pkcs11.
 6. Test: TLS prijava na eid.gov.rs u Safari-ju sa pravom karticom.
 
-Stanje 29.11.2026: drajver radi do koraka 3 na pravoj kartici (`security list-smartcards` i `sc_auth identities` vide token i identitet). Korak 6, prava prijava sa PIN-om u Safari-ju, čeka test korisnika.
+Stanje 29.11.2026: drajver radi do koraka 3 na pravoj kartici (`security list-smartcards` i `sc_auth identities` vide token i identitet). Korak 6: prijava sa PIN-om na eid.gov.rs u Chrome-u potvrđena 07.12.2026. Safari i Brave čekaju proveru. Isto veče nađeno i ispravljeno (v2.37.2): posle ažuriranja dok je kartica u čitaču, ctkd traži token po instanceID, a drajver to nije podržavao (greška -7), pa pregledači nisu dobijali ključ dok se kartica ne vrati.
 
 Važno: `NSExtensionPrincipalClass` ne sme biti u Info.plist ekstenzije. Sa njim ctkd pokrene ekstenziju, ali nikad ne pozove `createToken` („cannot handle token“).
 

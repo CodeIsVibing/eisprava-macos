@@ -146,11 +146,37 @@ final class TokenDriver: TKSmartCardTokenDriver, TKSmartCardTokenDriverDelegate 
             throw error
         }
     }
+
+    /// ctkd keeps the token of an inserted card after this extension exits (app update, crash) and later
+    /// asks for it by instance ID. Without this method that fails ("token driver does not implement any
+    /// way to create new token") and browsers get no key until the card is reinserted. Find the reader
+    /// whose card carries the same certificate serial and build the token again.
+    func tokenDriver(_ driver: TKTokenDriver, tokenFor configuration: TKToken.Configuration) throws -> TKToken {
+        let wanted = configuration.instanceID
+        log.notice("token requested by instance ID \(wanted, privacy: .public)")
+        guard let manager = TKSmartCardSlotManager.default else { throw TKError(.communicationError) }
+        for name in manager.slotNames {
+            let sem = DispatchSemaphore(value: 0)
+            var slot: TKSmartCardSlot?
+            manager.getSlot(withName: name) { slot = $0; sem.signal() }
+            _ = sem.wait(timeout: .now() + 5)
+            guard let slot, slot.state == .validCard, let card = slot.makeSmartCard(),
+                  let token = try? Token(smartCard: card, aid: pkcs15AID, driver: self) else { continue }
+            if token.serial == wanted {
+                log.notice("token rebuilt from reader \(name, privacy: .public)")
+                return token
+            }
+        }
+        log.error("no inserted card has token \(wanted, privacy: .public)")
+        throw TKError(.objectNotFound)
+    }
 }
 
 // MARK: - Token
 
 final class Token: TKSmartCardToken, TKTokenDelegate {
+    let serial: String
+
     init(smartCard: TKSmartCard, aid: Data?, driver: TKSmartCardTokenDriver) throws {
         log.notice("createToken: waiting for the card session")
         // The app reads the same card right after insertion (older cards take ~4 s plus the
@@ -164,7 +190,7 @@ final class Token: TKSmartCardToken, TKTokenDelegate {
             throw TKError(.objectNotFound)
         }
         // Stable per card: serial number of the first certificate.
-        let serial = (SecCertificateCopySerialNumberData(ids[0].certificate, nil) as Data?)?
+        serial = (SecCertificateCopySerialNumberData(ids[0].certificate, nil) as Data?)?
             .map { String(format: "%02X", $0) }.joined() ?? UUID().uuidString
         super.init(smartCard: smartCard, aid: aid ?? pkcs15AID, instanceID: serial, tokenDriver: driver)
         delegate = self

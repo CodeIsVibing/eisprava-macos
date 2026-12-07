@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.37.2 (2026-12-07)
+
+- **Prijava ličnom kartom u pregledaču radi i posle ažuriranja.** Kada se aplikacija ažurira dok je kartica u čitaču, macOS ugasi drajver kartice. Kada ga posle toga ponovo pokrene, drajver nije umeo da ponovo učita karticu, pa Chrome, Brave i Safari nisu dobijali sertifikat dok se kartica ne izvadi i vrati. Drajver sada sam pronađe karticu u čitaču i nastavi da radi.
+- Prva potvrđena prijava na eID ličnom kartom u Chrome-u preko drajvera eIsprave, sa PIN-om.
+
 ## v2.37.1 (2026-12-07)
 
 - **Upozorenje kada prijava u pregledaču ne može da radi.** Kada se aplikacija ažurira dok je lična karta u čitaču, macOS ugasi drajver kartice i ponovo ga pokrene tek kada se kartica ubaci. Pregledač tada nema sertifikat i eID javlja grešku. eIsprava sada to primeti i na ekranu kartice napiše da karticu treba izvaditi i ubaciti ponovo.
