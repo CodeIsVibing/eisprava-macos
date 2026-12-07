@@ -31,6 +31,10 @@ final class CardMonitor: ObservableObject {
     @Published var current: CardDocument?
     /// PIN tries left on the card in the reader; nil when unknown or no card.
     @Published var pinTries: Int?
+    /// The card has certificates but the system card driver made no token for it, so browser login
+    /// fails. Happens when the app is replaced (update) while the card is in the reader; macOS starts
+    /// the driver again only when the card is inserted.
+    @Published var tokenMissing = false
     @Published var route: Route? = .live
 
     private let manager = TKSmartCardSlotManager.default
@@ -115,7 +119,7 @@ final class CardMonitor: ObservableObject {
         switch st {
         // Card or reader removed: clear the right side, the read list stays in the sidebar
         case .missing: generation += 1; current = nil; pinTries = nil; state = .noReader
-        case .empty: generation += 1; current = nil; pinTries = nil; state = .waitingForCard
+        case .empty: generation += 1; current = nil; pinTries = nil; tokenMissing = false; state = .waitingForCard
         case .probing: state = .reading(.detect)
         case .muteCard:
             // Usually a card inserted the wrong way: no report (only an unsupported reader is reported)
@@ -204,6 +208,18 @@ final class CardMonitor: ObservableObject {
                 needCerts = false
             }
         }
+        guard !needCerts, !CommandLine.arguments.contains("--demo") else { return }
+        // The driver gets the card between the app's sessions and needs a few seconds to read it
+        for _ in 0..<6 {
+            try? await Task.sleep(for: .seconds(5))
+            guard current?.id == id else { return }
+            if Self.tokenPresent { tokenMissing = false; return }
+        }
+        tokenMissing = true
+    }
+
+    nonisolated static var tokenPresent: Bool {
+        (TKTokenWatcher().tokenIDs).contains { $0.hasPrefix("rs.codeisvibing.citac-licne-karte.token") }
     }
 
     /// Runs `body` inside an exclusive card session.

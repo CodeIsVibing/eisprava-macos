@@ -28,4 +28,5 @@ fi
 pluginkit -a "$DEST/Contents/PlugIns/CitacToken.appex" || true
 
 echo "Instalirano: $(defaults read "$DEST/Contents/Info" CFBundleShortVersionString)"
+echo "Ako je lična karta u čitaču: izvadite je i ubacite ponovo, inače prijava u pregledaču ne radi."
 [ $WAS_RUNNING = 1 ] && open "$DEST" || true

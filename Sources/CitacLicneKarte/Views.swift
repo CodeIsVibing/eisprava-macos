@@ -412,7 +412,19 @@ struct LiveView: View {
         ZStack {
             switch monitor.state {
             case .read:
-                if let d = monitor.current { DocumentView(doc: d, fromHistory: false) }
+                if let d = monitor.current {
+                    VStack(spacing: 0) {
+                        if monitor.tokenMissing {
+                            Label(t("Prijava u pregledaču sa ove kartice trenutno ne radi. Izvadite karticu i ubacite je ponovo; macOS tada ponovo učita sertifikate."),
+                                  systemImage: "exclamationmark.triangle.fill")
+                                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16).padding(.vertical, 10)
+                                .background(Color.orange.opacity(0.1))
+                        }
+                        DocumentView(doc: d, fromHistory: false)
+                    }
+                }
             case .noReader:
                 Prompt(symbol: "cable.connector.horizontal", tint: .orange, pulse: true,
                        title: "Priključite čitač kartica",

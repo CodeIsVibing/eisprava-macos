@@ -1,0 +1,154 @@
+# Provere i razgovori pre prodaje (07.12.2026)
+
+Spisak onoga što aplikacija ne može da proveri sama: probe sa pravim nalozima, pitanja za knjigovođu i pitanja za Raiffeisen banku. Kada nešto završite, štiklirajte i upišite rezultat ispod stavke.
+
+## 1. eFaktura (SEF) na demo okruženju
+
+Demo okruženje je odvojeno od pravog. Fakture u njemu nemaju pravno dejstvo, pa se tu sme probati sve, i greške.
+
+**Pre početka:** firmu na SEF-u registruje njen zakonski zastupnik ili osoba koju je on ovlastio. Za QoC to je Irena, ako se proba radi na QoC. Prijavljujete se svojom ličnom kartom, pa proba ide na firmu u kojoj ste vi zastupnik ili ovlašćeno lice.
+
+- [ ] **Prijava.** Otvorite https://demoefaktura.mfin.gov.rs u Brave-u i izaberite prijavu preko eID portala. eIsprava radi kao čitač, PIN kartice upisujete samo kada je brojač PIN-a na 3.
+- [ ] **Registracija firme na demo okruženju.** Prvi put sistem traži registraciju i tip korisnika. Ako je firma već registrovana na pravom SEF-u, a na novom demo okruženju još nema nalog, registracija se prenosi sama. Obrnuto ne važi: demo registracija ne prelazi na pravi SEF.
+- [ ] **API ključ.** Na demo portalu: Podešavanja, pa API upravljanje, pa generisanje ključa. Uključite API status. Ključ važi samo na okruženju na kom je napravljen.
+- [ ] **U eIspravi:** Paušal, eFaktura. Nalepite ključ, uključite „Demo okruženje“, kliknite proveru veze.
+- [ ] **Firma u eIspravi** (Paušal, Firma): PIB, matični broj i tekući račun moraju biti isti kao kod firme registrovane na SEF-u.
+- [ ] **Kupac.** Na ekranu Kupci upišite firmu koja je na eFakturi i kliknite proveru registracije. Bez kupca koji je na SEF-u faktura ne može da se pošalje.
+- [ ] **Redosled probe** (posle svakog koraka pogledajte i demo portal, deo Izlazne fakture):
+  1. Faktura: izdati, pa „Pošalji u eFakturu“. Status u eIspravi i na portalu treba da bude isti.
+  2. Otkazivanje te fakture pre nego što je kupac prihvati.
+  3. Nova faktura, koju kupac prihvati na demo portalu, pa storno.
+  4. Avansni račun (386), pa konačna faktura sa odbijenim avansom.
+  5. Knjižno odobrenje (381) na jednu fakturu.
+  6. Ulazna faktura: neko vam pošalje fakturu na demo okruženju. eIsprava treba da javi obaveštenje u roku od 30 minuta. Prihvatite jednu, a drugu odbijte sa razlogom.
+- [ ] **Za svaku grešku:** snimak ekrana poruke iz eIsprave i sa portala, i broj fakture.
+
+Korisni linkovi:
+- Demo portal: https://demoefaktura.mfin.gov.rs
+- Pravi portal: https://efaktura.mfin.gov.rs
+- Uputstva i API dokumentacija: https://www.efaktura.gov.rs (deo za dokumentaciju; Swagger je dostupan i iz dela API upravljanje na portalu)
+- Koraci za API ključ (PDF Ministarstva finansija): https://www.efaktura.gov.rs/extfile/sr/236/eFaktura_Koraci_API_.pdf
+
+## 2. Razgovor sa knjigovođom
+
+**Faktura i KPO**
+- [ ] Obavezni elementi fakture paušalca i tačan tekst napomene da obveznik nije u sistemu PDV-a (član 33 Zakona o PDV-u).
+- [ ] Faktura fizičkom licu: dovoljni su ime i adresa, bez JMBG-a?
+- [ ] Datum upisa u KPO: datum prometa ili datum uplate? Kako se upisuje avans, a kako konačna faktura posle avansa?
+- [ ] Kurs NBS za fakturu u evrima: na dan prometa ili na dan izdavanja?
+- [ ] Da li prihod iz inostranstva ulazi u limit od 8 miliona (PDV) i u limit od 6 miliona (paušal)?
+- [ ] Stope za 2027: porez 10%, PIO 24%, zdravstvo 10,3%, nezaposlenost 0,75%. Da li važe i koje su osnovice?
+- [ ] Koliko dugo se čuvaju: fakture, KPO, poresko rešenje, izvodi, ugovori. Aplikacija sada predlaže 10 godina, a za APR dokumente trajno.
+- [ ] U kom obliku želi paket za knjigovođu: PDF i CSV po mesecu, kvartalu ili godini. Da li mu treba još nešto?
+
+**eFaktura za QoC**
+- [ ] Da li QoC treba da se registruje na SEF i koji tip korisnika da izabere. Izbor kasnije ne može da se promeni.
+
+**Šifra delatnosti i paušal QoC**
+- [ ] QoC ima 74.10, koja se od 1.1.2027 deli na 74.11, 74.12, 74.13 i 74.14. APR bira novu šifru sam. Koja odgovara poslu QoC i da li to menja iznos paušala?
+- [ ] Prodaja licenci eIsprava je delatnost 58.29 (izdavanje ostalog softvera). Da li se upisuje u APR i šta se dešava sa paušalom ako prodaja programa postane glavni prihod?
+- [ ] Da li prihod od licenci i dalje drži QoC ispod 6 miliona? Šta se radi kada se limit približi?
+
+**Prodaja licenci**
+- [ ] Kupac fizičko lice plaća karticom ili uplatom na račun: da li je potreban fiskalni račun i preko kog ESIR-a?
+- [ ] Kupac firma: račun preko eFakture ili PDF. Kupac iz inostranstva: šta se izdaje?
+- [ ] Ugovor između autora programa (Bojan) i QoC: licenca ili prenos prava, podela prihoda. Kako se oporezuje deo koji ide autoru?
+- [ ] Popust za više računara i godišnja pretplata: kako se knjiže?
+
+## 3. Raiffeisen banka (račun QoC)
+
+**Internet prodaja licenci**
+- [ ] Da li QoC kao paušalac može da dobije prihvatanje platnih kartica na internetu (e-commerce)? Koji su uslovi, dokumenti i provizija?
+- [ ] Šta banka traži na sajtu pre odobrenja: uslovi korišćenja, politika privatnosti, pravila o povraćaju novca, kontakt, cene u dinarima?
+- [ ] Kako se tehnički povezuje: stranica banke za plaćanje i automatska potvrda uplate na naš server. Postoji li test okruženje?
+- [ ] Da li nude IPS plaćanje za internet prodaju (QR kod ili „Pokaži“) sa automatskom potvrdom?
+- [ ] Kada novac stiže na račun i koliko košta mesečno, a koliko po transakciji?
+
+**Uplate na račun i izvodi**
+- [ ] U kom formatu se može preuzeti izvod iz e-banking-a (XML, CSV, PDF)? Zatražite primer izvoda bez stvarnih podataka. Treba za uvoz izvoda i povezivanje uplata sa fakturama.
+- [ ] Postoji li API za stanje i promene na računu za pravna lica?
+
+**Devize**
+- [ ] Devizni račun QoC za uplate kupaca iz inostranstva: uslovi i provizija za priliv.
+
+## 4. Šta treba da probate lično (sem faktura)
+
+Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi broj preostalih pokušaja PIN-a (ekran sa podacima kartice). PIN upisujte samo kada piše 3. Ako piše manje, stanite i javite mi.
+
+**Pre svake probe sa karticom:** posle svakog ažuriranja eIsprave izvadite karticu iz čitača i ubacite je ponovo. Ažuriranje gasi sistemski drajver kartice, a macOS ga ponovo pokreće tek kada se kartica ubaci. Bez toga pregledač nema sertifikat i eID javlja „Greška“.
+
+### 4.1 Prijava na portale (eID, eUprava, eFaktura, ePorezi)
+- [ ] 1. Izvadite karticu i ubacite je ponovo. Sačekajte da eIsprava prikaže podatke i broj pokušaja PIN-a (treba da piše 3).
+- [ ] 2. Ako se na vrhu ekrana pojavi narandžasta poruka da prijava u pregledaču ne radi, ponovite korak 1.
+- [ ] 3. Zatvorite pregledač do kraja (⌘Q), pa ga otvorite. Pregledač čita listu sertifikata samo pri pokretanju.
+- [ ] 4. Otvorite https://eid.gov.rs, izaberite „Kvalifikovani elektronski sertifikat“, pa „Prijavite se“.
+- [ ] 5. Pregledač nudi sertifikat sa vašim imenom. Izaberite ga i potvrdite.
+- [ ] 6. macOS traži PIN kartice. Upišite ga jednom, pažljivo.
+- [ ] 7. Upišite rezultat: radi ili ne radi, i tačan tekst greške ako je ima.
+- [ ] 8. Ponovite korake 3 do 7 u sva tri pregledača: Safari, Chrome, Brave. Upišite rezultat za svaki.
+- [ ] 9. Ista prijava na https://euprava.gov.rs, https://demoefaktura.mfin.gov.rs i https://eporezi.purs.gov.rs (za ePorezi u eIspravi prvo otvorite „Prijava na portale“).
+- [ ] 10. Posle probe pogledajte broj pokušaja PIN-a. Treba opet da piše 3.
+
+### 4.2 QR kod u aplikaciji banke
+- [ ] 1. U eIspravi otvorite Paušal, pa Porezi. Kod tekućeg meseca kliknite „Uplatnice“.
+- [ ] 2. Na telefonu otvorite aplikaciju banke i izaberite plaćanje skeniranjem QR koda (IPS skeniraj).
+- [ ] 3. Skenirajte QR kod sa ekrana, za porez.
+- [ ] 4. Proverite pre potvrde: primalac, račun primaoca, iznos, šifra plaćanja 253, model 97 i poziv na broj kao na rešenju.
+- [ ] 5. Ne potvrđujte plaćanje. Izađite iz naloga.
+- [ ] 6. Isto za doprinose (svaki QR kod na strani).
+- [ ] 7. Otvorite jednu fakturu (Paušal, Fakture), kliknite PDF i skenirajte QR kod sa fakture. Treba da se vide račun vaše firme, iznos i broj fakture u pozivu na broj.
+- [ ] 8. Ako aplikacija banke javi grešku, upišite njen tekst i za koji QR kod.
+
+### 4.3 Stranica „Moja licenca“
+- [ ] 1. Otvorite https://citac-licne-karte-kontakt.akl-okidac.workers.dev/licenca
+- [ ] 2. Upišite postojeći licencni ključ.
+- [ ] 3. Proverite: tačan paket, datum isteka i Mac na kom je ključ aktivan.
+- [ ] 4. Upišite pogrešan ključ: stranica treba da kaže da ključ ne postoji.
+
+### 4.4 Probni ključ za paket Sve
+- [ ] 1. Javite mi da izdam probni ključ za paket Sve sa slanjem mejla na vašu adresu.
+- [ ] 2. Proverite mejl: naslov, paket Sve, cena 8.990, spisak šta sadrži, dugme „Šta sadrži paket Sve“.
+- [ ] 3. U eIspravi otvorite Licenca, „Unesi licencni ključ“, nalepite ključ.
+- [ ] 4. Bočna traka treba da kaže „Paket Sve“. Otvorite jedan ekran iz Paušala (Fakture) i jedan iz Poslovnog (Obrasci). Oba treba da rade.
+- [ ] 5. Posle probe mi javite, pa vraćam vaš pravi ključ ili oslobađam probni.
+
+### 4.5 Potpis PDF-a i provera u Adobe Reader-u
+- [ ] 1. Ako nemate Adobe Acrobat Reader, preuzmite ga sa https://get.adobe.com/reader/
+- [ ] 2. Proverite da je broj pokušaja PIN-a 3.
+- [ ] 3. U eIspravi otvorite „Potpiši dokument“ i izaberite bilo koji PDF (npr. fakturu iz eIsprave).
+- [ ] 4. Potpišite, upišite PIN, sačuvajte potpisan fajl.
+- [ ] 5. Otvorite potpisan fajl u Adobe Reader-u. Kliknite panel „Potpisi“ (Signatures) gore desno.
+- [ ] 6. Upišite šta piše: ime potpisnika, da li je potpis važeći, da li je dokument menjan posle potpisa, vremenski žig.
+- [ ] 7. Ako piše da identitet potpisnika nije poznat, to je očekivano dok Adobe ne zna srpski koreni sertifikat. Upišite tačan tekst.
+- [ ] 8. Isti fajl otvorite u eIspravi, „Proveri potpis“. Treba da piše da je potpis ispravan.
+- [ ] 9. Broj pokušaja PIN-a posle probe: treba 3.
+
+### 4.6 Mejl sa fakturom i prilogom
+- [ ] 1. Paušal, Fakture, otvorite jednu fakturu.
+- [ ] 2. U delu Prilozi dodajte bilo koji PDF.
+- [ ] 3. Kliknite „Pošalji mejlom“. Otvara se program Mail sa novom porukom.
+- [ ] 4. Za primaoca upišite svoju adresu i pošaljite.
+- [ ] 5. Proverite u prijemu: PDF fakture i prilog, oba se otvaraju.
+
+### 4.7 Kurs NBS
+- [ ] 1. Paušal, Fakture, nova faktura, valuta EUR.
+- [ ] 2. Sačekajte da se kurs popuni sam.
+- [ ] 3. Na https://nbs.rs otvorite kursnu listu za isti dan i uporedite srednji kurs za EUR.
+- [ ] 4. Promenite datum prometa na neki dan iz prošlog meseca i kliknite dugme „Srednji kurs NBS“ pored kursa. Uporedite sa kursnom listom NBS za taj dan.
+- [ ] 5. Nacrt fakture obrišite.
+
+### 4.8 Obaveštenja na Mac-u
+- [ ] 1. Otvorite Podešavanja sistema, Obaveštenja, pa eIsprava.
+- [ ] 2. Uključite „Dozvoli obaveštenja“ i stil „Upozorenja“ (ostaju dok ih ne zatvorite).
+- [ ] 3. Javite mi, pa ću pokrenuti probno obaveštenje da vidite kako izgleda.
+
+### 4.9 Poresko rešenje
+- [ ] 1. Paušal, Porezi, dugme „Kako se preuzima rešenje“. Pratite korake sa pravim rešenjem.
+- [ ] 2. Preuzeto rešenje prevucite u Paušal, Arhiva.
+- [ ] 3. Na ekranu Porezi upišite iznose, račune i pozive na broj sa rešenja.
+- [ ] 4. Otvorite uplatnicu za tekući mesec i uporedite je sa uplatnicom koju sada koristite: svako polje treba da bude isto.
+
+### 4.10 Saobraćajna dozvola i zdravstvena knjižica
+- [ ] 1. Ubacite saobraćajnu dozvolu. Proverite: registarska oznaka, marka, model, vlasnik, datum važenja.
+- [ ] 2. Ubacite zdravstvenu knjižicu. Proverite: ime, LBO, broj zdravstvenog osiguranja, osiguranje do.
+- [ ] 3. Ako neko polje nedostaje ili je pogrešno, uslikajte ekran (podatke prekrijte pre slanja).

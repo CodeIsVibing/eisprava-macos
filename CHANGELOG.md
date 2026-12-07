@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.37.1 (2026-12-07)
+
+- **Upozorenje kada prijava u pregledaču ne može da radi.** Kada se aplikacija ažurira dok je lična karta u čitaču, macOS ugasi drajver kartice i ponovo ga pokrene tek kada se kartica ubaci. Pregledač tada nema sertifikat i eID javlja grešku. eIsprava sada to primeti i na ekranu kartice napiše da karticu treba izvaditi i ubaciti ponovo.
+- Spisak provera pre prodaje (PROVERE.md) sa uputstvom korak po korak za svaku probu.
+
 ## v2.37.0 (2026-12-07)
 
 - **Uputstvo za poresko rešenje.** Na ekranu Porezi novo dugme „Kako se preuzima rešenje“ vodi kroz prijavu na ePorezi, poresko sanduče, čuvanje rešenja u arhivi i upis iznosa za uplatnice.
