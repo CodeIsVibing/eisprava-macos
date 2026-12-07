@@ -455,6 +455,8 @@ enum SelfTest {
             ok(FirstSteps.steps(ps).filter { !$0.optional }.allSatisfy(\.done), "demo firm passes first steps: \(FirstSteps.steps(ps).filter { !$0.done && !$0.optional }.map(\.id))")
             var bad = f; bad.pib = "123"; bad.accounts = []
             ok(FirstSteps.firmProblems(bad) == ["ispravan PIB", "tekući račun"], "firm problems listed")
+            typealias P = License.Package
+            ok(P.pausal.includes(.licni) && !P.pausal.includes(.poslovni) && !P.poslovni.includes(.pausal) && P.sve.includes(.pausal) && P.sve.includes(.poslovni) && !P.licni.includes(.pausal), "packages: Paušal and Poslovni are separate, Sve holds both")
             ok(ActivityCodes.all.count == 651 && ActivityCodes.sectors.count == 22, "KD 2025 has 651 groups in 22 sectors")
             ok(ActivityCodes.change("6201").map(\.code) == ["62.10"] && ActivityCodes.change("56.10").count == 2, "KD 2010 codes map to KD 2025")
             ok(ActivityCodes.change("6210").isEmpty && ActivityCodes.code("6210")?.sector == "K", "KD 2025 code is known")

@@ -15,14 +15,13 @@ final class License: ObservableObject {
     private nonisolated static let publicKey = try! Curve25519.Signing.PublicKey(rawRepresentation: Data(base64Encoded: "41w/ol75MxteF1VA/XnBuj2EvJK8sVlRRdF6QOfTb6U=")!)
     static let trialDays = 30
 
-    /// Lični < Paušal < Poslovni: each package holds everything of the ones before it.
-    enum Package: String, Comparable, CaseIterable {
-        case licni, pausal, poslovni
+    /// Lični is in every package. Paušal and Poslovni each add their own part; Sve holds both.
+    enum Package: String, CaseIterable {
+        case licni, pausal, poslovni, sve
         var title: String {
-            switch self { case .licni: "Lični"; case .pausal: "Paušal"; case .poslovni: "Poslovni" }
+            switch self { case .licni: "Lični"; case .pausal: "Paušal"; case .poslovni: "Poslovni"; case .sve: "Sve" }
         }
-        private var rank: Int { Self.allCases.firstIndex(of: self)! }
-        static func < (a: Package, b: Package) -> Bool { a.rank < b.rank }
+        func includes(_ p: Package) -> Bool { p == .licni || p == self || self == .sve }
     }
 
     enum Feature {
@@ -116,7 +115,7 @@ final class License: ObservableObject {
     func allows(_ f: Feature) -> Bool {
         // --demo shows everything (screenshots); --demo --free shows the free version after the trial
         if CommandLine.arguments.contains("--demo") && !CommandLine.arguments.contains("--free") || inTrial { return true }
-        return (package ?? .licni) >= f.package && package != nil
+        return package?.includes(f.package) ?? false
     }
 
     /// Trial countdown color: green 30 to 16 days, orange 15 to 6, red 5 to 0. Nil outside the trial.
@@ -227,7 +226,7 @@ struct LockedView: View {
                    secondary: ("Unesi licencni ključ", { monitor.route = .license }))
         } else {
         Prompt(symbol: "lock", tint: Color.brand, title: feature.title,
-               text: "Probni period je istekao. Ova funkcija je u paketu \(feature.package.title). Čitanje, štampa i PDF ostaju besplatni.",
+               text: "Probni period je istekao. Ova funkcija je \(feature.package == .licni ? "u svakom paketu" : "u paketu \(feature.package.title) i u paketu Sve"). Čitanje, štampa i PDF ostaju besplatni.",
                action: ("Unesi licencni ključ", { monitor.route = .license }),
                secondary: ("Pogledaj pakete", { NSWorkspace.shared.open(License.packagesURL) }))
         }
@@ -329,14 +328,14 @@ struct LicenseView: View {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 6) {
                 row("Čitanje, prikaz, štampa, PDF, kopiranje", "Besplatno")
                 Divider()
-                ForEach([License.Feature.sign, .verify, .contracts, .pin, .reminder, .ePorezi], id: \.title) { f in row(f.title, "Lični") }
+                ForEach([License.Feature.sign, .verify, .contracts, .pin, .reminder, .ePorezi], id: \.title) { f in row(f.title, "Svi paketi") }
                 Divider()
-                ForEach([License.Feature.invoices, .kpo, .taxes, .sef, .pausalTools], id: \.title) { f in row(f.title, "Paušal") }
+                ForEach([License.Feature.invoices, .kpo, .taxes, .sef, .pausalTools], id: \.title) { f in row(f.title, "Paušal, Sve") }
                 Divider()
-                ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles], id: \.title) { f in row(f.title, "Poslovni") }
+                ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles], id: \.title) { f in row(f.title, "Poslovni, Sve") }
             }
             .font(.callout)
-            Text(t("Lični: 1.990 din godišnje, jedan računar. Paušal: 3.990 din godišnje, jedan računar, sadrži i sve iz paketa Lični. Poslovni sadrži sve iz oba paketa: 5.990 din godišnje po računaru, sa popustom od 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
+            Text(t("Besplatno, bez roka: čitanje, prikaz, štampa, PDF i kopiranje. Lični: 1.990 din godišnje. Paušal: 5.990 din godišnje, sa svim iz paketa Lični. Poslovni: 5.990 din godišnje, sa svim iz paketa Lični, bez Paušala. Sve: 8.990 din godišnje, sadrži Lični, Paušal i Poslovni. Cena je po računaru; za Poslovni i Sve popust je 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

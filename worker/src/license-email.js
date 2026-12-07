@@ -2,7 +2,7 @@
 // each group with what the package includes. Used by the payment flow (not built yet)
 // and by the protected preview route, so the design can be checked in a real inbox.
 
-// Page with the package descriptions; each package has its own section (#paket-licni, #paket-pausal, #paket-poslovni).
+// Page with the package descriptions; each package has its own section (#paket-licni, #paket-pausal, #paket-poslovni, #paket-sve).
 // TODO: the page does not exist yet (ROADMAP: stranica za kupovinu na QoC domenu).
 export const PACKAGES_URL = "https://queenofcompass.com/eisprava/";
 
@@ -21,7 +21,7 @@ export const PACKAGES = {
   },
   pausal: {
     name: "Paušal",
-    price: 3990,
+    price: 5990,
     color: "#0d9488",
     includes: [
       "Sve iz paketa Lični",
@@ -36,11 +36,21 @@ export const PACKAGES = {
     price: 5990,
     color: "#7c3aed",
     includes: [
-      "Sve iz paketa Lični i Paušal",
+      "Sve iz paketa Lični",
       "Štampa odmah po čitanju kartice",
       "Prijava gosta za eTurista",
       "Potpis više dokumenata odjednom",
       "Lista očitanih i izvoz u Excel",
+      "Obrasci za firme, evidencija članova i vozila",
+      "Račun na firmu (eFaktura)",
+    ],
+  },
+  sve: {
+    name: "Sve",
+    price: 8990,
+    color: "#c2410c",
+    includes: [
+      "Sve iz paketa Lični, Paušal i Poslovni",
       "Račun na firmu (eFaktura)",
     ],
   },

@@ -227,7 +227,7 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 
 ### TODO: fakture i paušal (odluka korisnika 07.12.2026: praviti sve što je nađeno)
 
-**Urađeno u v2.33.0 i v2.34.0:** novi paket **Paušal** (između Lični i Poslovni; Poslovni sadrži sve iz oba) i nova sekcija „Paušal“ u bočnoj traci, sa ekranima Pregled, Fakture, Kupci, Magacin, Sati rada, KPO knjiga, Porezi, eFaktura, Alati i Firma. Podaci su u `pausal.json` u folderu aplikacije (ulazi u rezervnu kopiju), SEF API ključ u Keychain-u. Sekcije bočne trake se skupljaju i otvaraju (harmonika).
+**Urađeno u v2.33.0 i v2.34.0:** novi paket **Paušal** i nova sekcija „Paušal“ u bočnoj traci, sa ekranima Pregled, Fakture, Kupci, Magacin, Sati rada, KPO knjiga, Porezi, eFaktura, Alati i Firma. Podaci su u `pausal.json` u folderu aplikacije (ulazi u rezervnu kopiju), SEF API ključ u Keychain-u. Sekcije bočne trake se skupljaju i otvaraju (harmonika).
 
 **Šifre delatnosti (v2.35.0):** ceo spisak KD 2025 (651 grupa, 22 sektora) iz fajlova Republičkog zavoda za statistiku, sa tabelom prelaza iz KD 2010. Na ekranu Firma izbor sa spiska i upozorenje kada je upisana stara šifra; na ekranu Alati pretraga po šifri ili reči. Kada RZS objavi izmenu, podaci se ponovo generišu iz njihovih xlsx fajlova.
 
@@ -332,7 +332,7 @@ Svaka stavka čeka uslov naveden uz nju. Uz svaku je navedeno šta u ROADMAP-u v
 - **Ne pravi se:** virtuelna kancelarija (adresa sedišta) i knjigovodstvene usluge. To su usluge koje traže prostoriju, prijem pošte, licenciranog knjigovođu i odgovornost za tuđe knjige; program ih ne može zameniti.
 
 **Otvorena pitanja za korisnika**
-- [ ] Cene paketa (07.12.2026): korisnik se slaže da Poslovni mora da poskupi jer sadrži Paušal. Predlog cena i opcija paketa bez Paušala su u razgovoru od 07.12.2026; u aplikaciji i Worker-u je još 3.990 za Paušal i 5.990 za Poslovni.
+- [x] Cene paketa (odluka korisnika 07.12.2026, v2.36.0): Besplatno (čitanje, prikaz, štampa, PDF, kopiranje), Lični 1.990, Paušal 5.990 (Lični i Paušal), Poslovni 5.990 (Lični i alati za firme, bez Paušala), Sve 8.990 (Lični, Paušal i Poslovni). Popust za više računara važi za Poslovni i Sve. Worker treba deploy-ovati da bi novi paket „sve“ mogao da se izda.
 - [ ] Razgovor sa knjigovođom (vidi „Nije provereno sa pravim podacima“).
 
 ## Druge upotrebe čitača i kartice

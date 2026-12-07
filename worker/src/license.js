@@ -183,12 +183,12 @@ async function devices(req, env) {
 }
 
 // Issues keys (until the payment flow exists). Needs the ADMIN_KEY secret.
-// Body: { pkg: "licni" | "pausal" | "poslovni", count, months = 12, email, order, send }.
+// Body: { pkg: "licni" | "pausal" | "poslovni" | "sve", count, months = 12, email, order, send }.
 // With send: true the license email goes to the owner's address (TO), to check it end to end.
 async function issue(req, env) {
   if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return new Response("Not found", { status: 404 });
   const m = await req.json().catch(() => ({}));
-  if (!PACKAGES[m.pkg]) return json({ ok: false, error: "pkg: licni, pausal ili poslovni" }, 400);
+  if (!PACKAGES[m.pkg]) return json({ ok: false, error: "pkg: licni, pausal, poslovni ili sve" }, 400);
   const count = Math.min(Math.max(parseInt(m.count) || 1, 1), 100);
   const until = new Date();
   until.setMonth(until.getMonth() + (parseInt(m.months) || 12));
@@ -200,7 +200,7 @@ async function issue(req, env) {
   }
   if (m.send) {
     const d = (x) => x.toLocaleDateString("sr-Latn-RS", { timeZone: "Europe/Belgrade" });
-    const discount = m.pkg === "poslovni" ? (count >= 10 ? 30 : count >= 5 ? 20 : count >= 3 ? 10 : 0) : 0;
+    const discount = ["poslovni", "sve"].includes(m.pkg) ? (count >= 10 ? 30 : count >= 5 ? 20 : count >= 3 ? 10 : 0) : 0;
     const total = Math.round(PACKAGES[m.pkg].price * count * (100 - discount) / 100);
     await env.sendMail(licenseEmail({
       app: env.APP, number: m.order || "TEST", date: d(new Date()), validUntil: d(until),

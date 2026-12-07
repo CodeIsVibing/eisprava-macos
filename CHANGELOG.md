@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.36.0 (2026-12-07)
+
+- **Nova podela paketa.** Paušal i Poslovni su sada odvojeni paketi, a novi paket Sve sadrži oba. Lični je deo svakog paketa. Čitanje, prikaz, štampa, PDF i kopiranje ostaju besplatni, bez roka.
+- **Cene godišnje:** Lični 1.990 din, Paušal 5.990 din, Poslovni 5.990 din (bez Paušala), Sve 8.990 din. Popust za 3, 5 i 10 računara važi za Poslovni i Sve.
+- Na ekranu Licenca uz svaku funkciju piše u kojim paketima je dostupna, a zaključana funkcija kaže koji paket je otvara.
+
 ## v2.35.0 (2026-12-07)
 
 - **Šifre delatnosti.** Ceo spisak nove klasifikacije KD 2025 (Sl. glasnik RS 91/2026, važi od 1.1.2027) sa 651 šifrom u 22 sektora, preuzet iz zvaničnih fajlova Republičkog zavoda za statistiku.
