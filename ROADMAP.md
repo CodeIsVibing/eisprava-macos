@@ -104,6 +104,18 @@ Redosled je bitan: domeni i ugovor o pravima pre prve prodaje, žig pre veće re
 - Pretežna delatnost QoC je 74.10 i od nje zavisi paušal. Ako prodaja programa postane glavni prihod, menja se pretežna delatnost na 58.29, a sa njom i iznos paušala. Ovo proceniti sa knjigovođom pre početka prodaje.
 - Od 1.1.2027. važi nova klasifikacija (KD 2025, Uredba „Sl. glasnik RS“ 91/2026). APR sam usklađuje šifre bez zahteva i naknade. U januaru 2027. proveriti u APR-u koja je nova šifra dodeljena umesto 74.10.
 
+## Sajt: pitanja i odgovori (TODO, odluka korisnika 07.12.2026)
+
+Spisak pitanja za stranicu pomoći na sajtu. Svako pitanje ima odgovor za kupca i, gde treba, napomenu šta je provereno.
+
+- **Prijava ličnom kartom u Chrome-u, Brave-u ili Safari-ju javlja „Greška“ na eid.gov.rs („Prijavljivanje elektronskim sertifikatom nije uspešno“), a u Firefox-u radi.**
+  Odgovor: izvadite karticu iz čitača i ubacite je ponovo, sačekajte da eIsprava prikaže podatke, zatvorite pregledač sa ⌘Q i otvorite ga, pa probajte opet. Ako se u eIspravi na ekranu kartice vidi narandžasta poruka o prijavi u pregledaču, uradite isto.
+  Uzrok (07.12.2026): ažuriranje aplikacije dok je kartica u čitaču gasi sistemski drajver kartice. macOS je karticu zadržavao na spisku, a drajver posle ponovnog pokretanja nije umeo da je učita, pa pregledač nije dobijao ključ. Ispravljeno u v2.37.2 (drajver sam pronađe karticu u čitaču). Provereno jednim putem (`security export-smartcard` posle instalacije); prijava u pregledaču posle ažuriranja još nije proverena. Pitanje ostaje na spisku dok se to ne potvrdi kod više korisnika.
+  Ostali razlozi iste greške: zaboravljen PIN ili odbijen prozor za PIN, izabran pogrešan sertifikat, pregledač otvoren pre ubacivanja kartice, kartica bez sertifikata (zdravstvena knjižica, saobraćajna).
+- **Mogu li svojom ličnom kartom da radim u eFakturi (SEF) za firmu čiji nisam vlasnik?**
+  Odgovor: da, ako vas firma doda za korisnika. Firmu prvi put registruje zakonski zastupnik upisan u APR (kod preduzetnika vlasnik radnje), svojom karticom. Posle toga on u eFakturi, u podešavanjima, dodaje druge korisnike, koji se prijavljuju svojim karticama. Ovlašćenja se dodeljuju u SEF administratorskom modulu. Prijava na eUpravu i druge lične servise radi svakom ko ima ličnu kartu sa sertifikatom, bez veze sa firmom.
+  Proveriti pre objave: tačne korake dodavanja korisnika iz korisničkog uputstva za SEF Admin modul (efaktura.gov.rs).
+
 ## YouTube kanal eIsprava (TODO, 06.12.2026)
 
 Kanal sa uputstvima, da se korisnici snađu bez pitanja. Svi snimci ekrana idu iz `--demo` režima (izmišljeni podaci), nikad sa prave kartice.
