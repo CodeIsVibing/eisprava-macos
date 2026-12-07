@@ -227,14 +227,18 @@ struct SidebarGroup<Content: View>: View {
     let selection: Route?
     @ViewBuilder let content: Content
     @AppStorage("sidebarClosed") private var closedList = ""
+    // Local copy drives the animation; UserDefaults-backed changes arrive without the animation transaction
+    @State private var open: Bool
     @State private var hover = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ title: String, routes: [Route], selection: Route?, @ViewBuilder content: () -> Content) {
         self.title = title; self.routes = routes; self.selection = selection; self.content = content()
+        let closed = (UserDefaults.standard.string(forKey: "sidebarClosed") ?? "").split(separator: "|")
+        _open = State(initialValue: !closed.contains(Substring(title)))
     }
 
-    private var open: Bool { !closedList.split(separator: "|").contains(Substring(title)) }
+    private var motion: Animation { reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.36, dampingFraction: 0.92) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -242,7 +246,7 @@ struct SidebarGroup<Content: View>: View {
                 HStack(spacing: 6) {
                     Text(t(title)).font(.caption.weight(.semibold))
                     if !open, let s = selection, routes.contains(s) {
-                        Circle().fill(Color.brand).frame(width: 5, height: 5).transition(.opacity)
+                        Circle().fill(Color.brand).frame(width: 5, height: 5).transition(.scale(scale: 0.5).combined(with: .opacity))
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
@@ -262,18 +266,20 @@ struct SidebarGroup<Content: View>: View {
 
             if open {
                 VStack(alignment: .leading, spacing: 2) { content }
-                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity
+                                : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
+                                              removal: .move(edge: .top).combined(with: .opacity)))
             }
         }
         .clipped()
+        .animation(motion, value: open)
     }
 
     private func toggle() {
-        var set = closedList.split(separator: "|").map(String.init).filter { !$0.isEmpty }
-        if open { set.append(title) } else { set.removeAll { $0 == title } }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.32, dampingFraction: 1)) {
-            closedList = set.joined(separator: "|")
-        }
+        withAnimation(motion) { open.toggle() }
+        var set = closedList.split(separator: "|").map(String.init).filter { !$0.isEmpty && $0 != title }
+        if !open { set.append(title) }
+        closedList = set.joined(separator: "|")
     }
 }
 

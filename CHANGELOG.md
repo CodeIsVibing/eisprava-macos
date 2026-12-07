@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.33.1 (2026-12-07)
+
+- **Sekcije bočne trake se sada stvarno otvaraju i zatvaraju klizanjem.** U 2.33.0 sadržaj sekcije se samo pojavljivao i nestajao, bez animacije. Stavke sada klize ispod naslova sekcije i postepeno se pojavljuju. Kada je uključeno „Smanji pokrete“ u macOS-u, stavke se samo postepeno pojavljuju i nestaju.
+
 ## v2.33.0 (2026-12-07)
 
 - **Novi paket Paušal i nova sekcija „Paušal“ u bočnoj traci**, za preduzetnike paušalce. Sve ostaje na vašem Mac-u, bez naloga na tuđem serveru.
