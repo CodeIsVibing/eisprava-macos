@@ -452,6 +452,22 @@ enum SelfTest {
             ok(xml.contains("urn:mfin.gov.rs:srbdt:2022") && xml.contains("schemeID=\"9948\">\(f.pib)<") && xml.contains("<cbc:InvoiceTypeCode>380<"), "UBL invoice")
             ok(UBL.problems(inv, firm: f, store: ps).isEmpty, "demo invoice passes SEF checks: \(UBL.problems(inv, firm: f, store: ps))")
             ok(!ps.kpo(year: Calendar.current.component(.year, from: Date())).isEmpty, "KPO from issued invoices")
+            ok(FirstSteps.steps(ps).filter { !$0.optional }.allSatisfy(\.done), "demo firm passes first steps: \(FirstSteps.steps(ps).filter { !$0.done && !$0.optional }.map(\.id))")
+            var bad = f; bad.pib = "123"; bad.accounts = []
+            ok(FirstSteps.firmProblems(bad) == ["ispravan PIB", "tekući račun"], "firm problems listed")
+            // A file written before 2.34 (no attachments, archive, payees) still opens
+            let old = Data(#"{"firms":[],"docs":[],"taxPaid":["x"]}"#.utf8)
+            ok((try? JSONDecoder().decode(PausalData.self, from: old))?.taxPaid == ["x"], "older pausal.json decodes")
+            // Work order to invoice: client, labor and parts lines
+            // start() and currency write user settings: put them back afterwards
+            let keptUse = UserDefaults.standard.object(forKey: "contractLastUsed"), keptCurrency = UserDefaults.standard.object(forKey: "contractCurrency")
+            defer { UserDefaults.standard.set(keptUse, forKey: "contractLastUsed"); UserDefaults.standard.set(keptCurrency, forKey: "contractCurrency") }
+            let wo = ContractDraft()
+            wo.start(ContractTemplate.workOrder)
+            wo.values["client"] = "Petar Petrović"; wo.values["complaint"] = "mali servis"; wo.values["labor"] = "3.000"; wo.values["partsPrice"] = "8500"
+            wo.currency = "RSD"
+            let inv = InvoiceFrom.make(from: wo, store: ps)
+            ok(inv?.party?.name == "Petar Petrović" && inv?.lines.count == 2 && inv?.total == 11_500, "invoice from work order")
         } else { ok(false, "Paušal demo data") }
         if !bad.isEmpty { bad.forEach { print("FAIL:", $0) }; print("SELF-TEST FAILED (\(bad.count))"); exit(1) }
     }

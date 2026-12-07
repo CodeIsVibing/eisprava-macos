@@ -516,7 +516,13 @@ struct KPOView: View {
                     Button(t("Štampaj")) { if let d = pdf(rows) { Output.print(pdf: d) } }
                     Button(t("Izvoz u Excel")) { Output.save(csv(rows), name: "KPO \(year)", type: "csv") }
                     Divider()
-                    Button(t("Paket za knjigovođu…")) { bookkeeper(rows) }
+                    Menu(t("Paket za knjigovođu")) {
+                        Button(t("Cela \(String(year)). godina")) { bookkeeper(months: 1...12) }
+                        Divider()
+                        ForEach(1...4, id: \.self) { q in Button(t("\(q). kvartal")) { bookkeeper(months: (q * 3 - 2)...(q * 3)) } }
+                        Divider()
+                        ForEach(1...12, id: \.self) { m in Button(t(Self.monthName(m))) { bookkeeper(months: m...m) } }
+                    }
                 } label: { Label(t("Izvoz"), systemImage: "square.and.arrow.up") }
                 .menuStyle(.borderlessButton).fixedSize()
             }
@@ -609,25 +615,47 @@ struct KPOView: View {
         return try? Output.pdf(s, margin: 40)
     }
 
-    /// A folder with the KPO book, a document list and the PDF of every issued document of the year.
-    private func bookkeeper(_ rows: [PausalStore.KPORow]) {
+    static func monthName(_ m: Int) -> String {
+        ["Januar", "Februar", "Mart", "April", "Maj", "Jun", "Jul", "Avgust", "Septembar", "Oktobar", "Novembar", "Decembar"][m - 1]
+    }
+
+    /// A folder for the bookkeeper: KPO book, document list with the PDF of every issued document and its attachments,
+    /// incoming eFaktura invoices and archived documents, for the chosen months of the year.
+    private func bookkeeper(months: ClosedRange<Int>) {
         guard let base = chooseFolder("Sačuvaj ovde"), let f = store.firm else { return }
-        let dir = base.appendingPathComponent("\(f.shownName) za knjigovođu \(year)".replacingOccurrences(of: "/", with: "-"), isDirectory: true)
-        let docsDir = dir.appendingPathComponent("Dokumenti", isDirectory: true)
-        try? FileManager.default.createDirectory(at: docsDir, withIntermediateDirectories: true)
-        try? csv(rows).write(to: dir.appendingPathComponent("KPO \(year).csv"))
-        if let p = pdf(rows) { try? p.write(to: dir.appendingPathComponent("KPO \(year).pdf")) }
-        let docs = store.docs.filter { $0.sentAt != nil && Calendar.current.component(.year, from: $0.issueDate) == year }
+        let cal = Calendar.current
+        let inPeriod = { (d: Date) in cal.component(.year, from: d) == year && months.contains(cal.component(.month, from: d)) }
+        let period = months.count == 12 ? "\(year)" : months.count == 1 ? "\(Self.monthName(months.lowerBound)) \(year)" : "\(months.lowerBound / 3 + 1). kvartal \(year)"
+        let dir = base.appendingPathComponent("\(f.shownName) za knjigovođu, \(period)".replacingOccurrences(of: "/", with: "-"), isDirectory: true)
+        let fm = FileManager.default
+        let docsDir = dir.appendingPathComponent("Izdati dokumenti", isDirectory: true)
+        try? fm.createDirectory(at: docsDir, withIntermediateDirectories: true)
+        let rows = store.kpo(year: year).filter { inPeriod($0.date) }
+        try? csv(rows).write(to: dir.appendingPathComponent("KPO \(period).csv"))
+        if let p = pdf(rows) { try? p.write(to: dir.appendingPathComponent("KPO \(period).pdf")) }
+        let docs = store.docs.filter { $0.sentAt != nil && inPeriod($0.issueDate) }
         let list = docs.map { d in [d.kind.title, d.number, ContractText.date(d.issueDate), ContractText.date(d.tradeDate), d.partyName, d.party?.pib ?? "", Money.format(d.total), d.currency, Money.format(d.totalRSD), Money.format(d.paid), store.status(d).rawValue] }
         try? CSV.table([["Vrsta", "Broj", "Datum izdavanja", "Datum prometa", "Kupac", "PIB", "Iznos", "Valuta", "Iznos u dinarima", "Plaćeno", "Status"]] + list)
-            .write(to: dir.appendingPathComponent("Dokumenti \(year).csv"))
+            .write(to: dir.appendingPathComponent("Izdati dokumenti \(period).csv"))
         for d in docs {
-            if let p = PausalPDF.render(d, store: store) {
-                try? p.write(to: docsDir.appendingPathComponent("\(d.kind.title) \(d.number)".replacingOccurrences(of: "/", with: "-") + ".pdf"))
-            }
+            let name = "\(d.kind.title) \(d.number)".replacingOccurrences(of: "/", with: "-")
+            if let p = PausalPDF.render(d, store: store) { try? p.write(to: docsDir.appendingPathComponent(name + ".pdf")) }
+            for u in store.attachments(d.id) { try? fm.copyItem(at: u, to: docsDir.appendingPathComponent("\(name), prilog \(u.lastPathComponent)")) }
+        }
+        let incoming = store.incoming.filter { inPeriod($0.sent) }
+        if !incoming.isEmpty {
+            let rows = incoming.map { i in [i.number, i.supplier, i.supplierPIB, ContractText.date(i.sent), Money.format(i.amount), i.currency, SEFClient.statusTitle(i.status)] }
+            try? CSV.table([["Broj", "Dobavljač", "PIB", "Datum slanja", "Iznos", "Valuta", "Status"]] + rows)
+                .write(to: dir.appendingPathComponent("Ulazne eFakture \(period).csv"))
+        }
+        let archived = store.archive.filter { inPeriod($0.date) }
+        if !archived.isEmpty {
+            let arch = dir.appendingPathComponent("Arhiva", isDirectory: true)
+            try? fm.createDirectory(at: arch, withIntermediateDirectories: true)
+            for a in archived { try? fm.copyItem(at: store.archiveURL(a), to: arch.appendingPathComponent("\(a.category), \(a.file)")) }
         }
         NSWorkspace.shared.activateFileViewerSelecting([dir])
-        message = "Paket je sačuvan: KPO knjiga, spisak dokumenata i \(docs.count) PDF dokumenata."
+        message = "Paket za \(period) je sačuvan: KPO knjiga, \(docs.count) dokumenata, \(incoming.count) ulaznih eFaktura i \(archived.count) dokumenata iz arhive."
     }
 }
 
@@ -825,7 +853,22 @@ private struct PaymentOrderSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(t("Nalog za plaćanje")).font(.title2.weight(.semibold))
+            HStack {
+                Text(t("Nalog za plaćanje")).font(.title2.weight(.semibold))
+                Spacer()
+                if !store.payees.isEmpty {
+                    Menu {
+                        ForEach(store.payees) { p in
+                            Button(t(p.name)) { order.payee = p.name; order.account = p.account; order.code = p.code; order.model = p.model; order.reference = p.reference; order.purpose = p.purpose }
+                        }
+                        Divider()
+                        Menu(t("Obriši primaoca")) {
+                            ForEach(store.payees) { p in Button(t(p.name), role: .destructive) { store.data.payees.removeAll { $0.id == p.id } } }
+                        }
+                    } label: { Label(t("Sačuvani primaoci"), systemImage: "person.crop.rectangle.stack") }
+                    .menuStyle(.borderlessButton).fixedSize()
+                }
+            }
             HStack(alignment: .top, spacing: 20) {
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
                     FormRow(label: "Primalac") { field("Naziv primaoca", $order.payee) }
@@ -848,6 +891,27 @@ private struct PaymentOrderSheet: View {
                 }
             }
             HStack {
+                Button(t("Sačuvaj primaoca")) {
+                    guard let f = store.firmID, !order.payee.isEmpty else { return }
+                    store.data.payees.removeAll { $0.firmID == f && $0.name == order.payee }
+                    store.data.payees.append(Payee(firmID: f, name: order.payee, account: order.account, code: order.code, model: order.model, reference: order.reference, purpose: order.purpose))
+                }
+                .buttonStyle(SoftButtonStyle()).disabled(order.payee.isEmpty || IPSQR.account(order.account) == nil)
+                .help(t("Primalac, račun, šifra, model i poziv na broj se pamte za sledeći nalog."))
+                if let qr, let img = IPSQR.image(qr, size: 180) {
+                    Button(t("Sačuvaj PDF")) {
+                        let page = VStack(alignment: .leading, spacing: 8) {
+                            Text("Nalog za plaćanje").font(.system(size: 14, weight: .semibold))
+                            Text("Primalac: \(order.payee)"); Text("Račun: \(IPSQR.account(order.account).map(IPSQR.pretty) ?? order.account)")
+                            Text("Iznos: \(Money.format(order.amount, "RSD"))"); Text("Šifra plaćanja: \(order.code)")
+                            Text("Svrha: \(order.purpose)"); Text("Model i poziv na broj: \(order.model) \(order.reference)")
+                            Image(nsImage: img).interpolation(.none).resizable().frame(width: 150, height: 150)
+                        }
+                        .font(.system(size: 11)).foregroundStyle(.black).padding(40)
+                        if let d = PausalPDF.page(page, title: "Nalog za plaćanje") { Output.save(d, name: "Nalog \(order.payee)", type: "pdf") }
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                }
                 Spacer()
                 Button(t("Zatvori")) { dismiss() }.buttonStyle(SoftButtonStyle(prominent: true)).keyboardShortcut(.defaultAction)
             }
@@ -867,9 +931,11 @@ struct SEFView: View {
     @State private var message: (String, Bool)?
     @State private var reject: IncomingInvoice?
     @State private var comment = ""
+    @State private var showGuide = false
 
     var body: some View {
         PausalScreen(title: "eFaktura", subtitle: "Sistem elektronskih faktura (SEF): slanje faktura firmama i javnom sektoru i ulazne fakture sa rokom od 15 dana.") {
+            Button(t("Kako se otvara eFaktura")) { showGuide = true }.buttonStyle(SoftButtonStyle())
             Button(t("Proveri sada")) { Task { await watcher.checkSEF(store); if let e = watcher.lastError { message = (e, false) } } }
                 .buttonStyle(SoftButtonStyle()).disabled(!keySaved || watcher.busy)
         } content: {
@@ -885,6 +951,7 @@ struct SEFView: View {
         }
         .onAppear { if let f = store.firmID { keySaved = PausalSecrets.apiKey(f) != nil } }
         .onChangeOf(store.firmID) { _, f in keySaved = f.map { PausalSecrets.apiKey($0) != nil } ?? false; key = "" }
+        .sheet(isPresented: $showGuide) { SEFGuide() }
         .sheet(item: $reject) { i in
             VStack(alignment: .leading, spacing: 12) {
                 Text(t("Odbiti fakturu \(i.number)?")).font(.title3.weight(.semibold))

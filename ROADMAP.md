@@ -227,7 +227,16 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 
 ### TODO: fakture i paušal (odluka korisnika 07.12.2026: praviti sve što je nađeno)
 
-**Urađeno u v2.33.0:** novi paket **Paušal** (između Lični i Poslovni; Poslovni sadrži sve iz oba) i nova sekcija „Paušal“ u bočnoj traci, sa ekranima Pregled, Fakture, Kupci, Magacin, Sati rada, KPO knjiga, Porezi, eFaktura, Alati i Firma. Podaci su u `pausal.json` u folderu aplikacije (ulazi u rezervnu kopiju), SEF API ključ u Keychain-u. Sekcije bočne trake se skupljaju i otvaraju (harmonika).
+**Urađeno u v2.33.0 i v2.34.0:** novi paket **Paušal** (između Lični i Poslovni; Poslovni sadrži sve iz oba) i nova sekcija „Paušal“ u bočnoj traci, sa ekranima Pregled, Fakture, Kupci, Magacin, Sati rada, KPO knjiga, Porezi, eFaktura, Alati i Firma. Podaci su u `pausal.json` u folderu aplikacije (ulazi u rezervnu kopiju), SEF API ključ u Keychain-u. Sekcije bočne trake se skupljaju i otvaraju (harmonika).
+
+**Prvi koraci (v2.34.0):** na ekranu Pregled lista koraka koja se štiklira sama iz podataka: podaci firme, šifra delatnosti, poresko rešenje, prvi kupac, prva izdata faktura; opciono logo i eFaktura. Faktura ne može da se izda dok podaci firme (naziv, adresa, PIB, matični broj, tekući račun) nisu ispravni.
+
+**Nedostaci u odnosu na konkurenciju (odluka korisnika 07.12.2026: praviti uz Windows i Android verziju):**
+- [ ] Rad na više uređaja: Mac, Windows, Android (i iPhone), sa istim podacima.
+- [ ] Sinhronizacija podataka između uređaja, šifrovana, bez čitanja podataka na serveru (end-to-end), uz izbor da podaci ostanu samo lokalno.
+- [ ] Rezervna kopija van uređaja (sada samo fajl sa lozinkom koji korisnik sam čuva).
+- [ ] Pristup knjigovođe bez slanja fajlova (deljeni pregled samo za čitanje).
+- [ ] Istorija podrške i iskustvo korisnika: eFaktura proverena na pravim nalozima pre nego što se Paušal reklamira kao zamena za Paušalko.
 
 **Nije provereno sa pravim podacima (uraditi pre prodaje paketa):**
 - [ ] Slanje u SEF DEMO okruženje: faktura, avansni račun (386), knjižno odobrenje (381), otkazivanje, storno, ulazne fakture.
@@ -244,18 +253,18 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 - [x] Valute RSD, EUR, USD, CHF, GBP; srednji kurs NBS na dan prometa jednim klikom.
 - [x] Faktura na srpskom (ćirilica ili latinica) i engleskom.
 - [x] Logo i podrazumevana napomena.
-- [ ] Priloženi dokumenti uz fakturu.
+- [x] Priloženi dokumenti uz fakturu, šalju se u istom mejlu i idu u paket za knjigovođu (v2.34.0).
 - [x] Kvalifikovani potpis: dugme „Potpiši ličnom kartom“ šalje PDF na ekran Potpiši dokument.
 - [x] Slanje mejlom preko programa Mail (`NSSharingService`), sa PDF-om u prilogu.
 - [x] Ponavljajuće fakture: nacrt nove fakture na dan ponavljanja, uz obaveštenje.
 - [x] Knjižno odobrenje i storno.
-- [ ] Faktura iz postojećih tokova: radni nalog auto servisa, rent-a-car, članarina iz evidencije članova, komisiona prodaja, ugovor.
+- [x] Faktura iz postojećih tokova (v2.34.0): dugme „Napravi fakturu“ na radnom nalogu, rent-a-car ugovoru, najmu vozila, komisionoj prodaji, zakupu, kupoprodaji stvari i vozila, i „Napravi fakturu za članarinu“ u evidenciji članova.
 - [x] Opomena za neplaćenu fakturu: obaveštenje dan posle roka i gotov mejl za klijenta.
 - [x] Baza kupaca: istorija dokumenata po kupcu, pretraga, nova faktura iz kupca.
 - [x] Katalog proizvoda i usluga (Magacin): jedinica mere, šifra, bar kod, cena, uvoz i izvoz CSV.
 
 **B. eFaktura (SEF)**
-- [ ] Vodič za otvaranje SEF naloga i API ključa, sa upozorenjem da se tip obveznika ne može promeniti. Sada postoji samo kratko uputstvo na ekranu eFaktura.
+- [x] Vodič „Kako se otvara eFaktura“ na ekranu eFaktura, sa upozorenjem da se tip korisnika ne može promeniti (v2.34.0).
 - [x] Slanje fakture u SEF (UBL 2.1, API ključ, demo okruženje kao opcija); broj iz SEF-a i status se vraćaju u aplikaciju. Pre slanja provera da li je kupac na eFakturi.
 - [x] Provera pre slanja: PIB i matični broj kupca, datumi, stavke, strani i fizički kupci, broj ugovora.
 - [x] Praćenje statusa svakih 30 minuta, sa obaveštenjem kada kupac prihvati ili odbije.
@@ -269,32 +278,33 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 - [x] KPO knjiga se vodi sama iz izdatih faktura, uz ručni unos; devize po kursu sa dokumenta.
 - [x] Izvoz KPO u PDF i Excel (CSV).
 - [x] Limiti 6 miliona (kalendarska godina) i 8 miliona (365 dana) sa trakama, grafikom po mesecima i preporukom iznad 80%.
-- [ ] Obaveštenje na Mac-u kada se prihod približi limitu (sada samo preporuka na ekranu Pregled).
+- [x] Obaveštenje na Mac-u na 80%, 90% i 100% limita, jednom po pragu (v2.34.0).
 
 **D. Porezi i doprinosi paušalca**
 - [x] Uplatnice sa IPS QR kodom (šifra 253) za svaki mesec iz podataka sa rešenja, u PDF-u, sa oznakom „plaćeno“.
 - [x] Unos iznosa, računa i poziva na broj sa rešenja.
-- [ ] Uputstvo kako se rešenje preuzima sa ePoreza i arhiva rešenja.
+- [x] Arhiva rešenja i dokumenata firme (v2.34.0).
+- [ ] Uputstvo kako se rešenje preuzima sa ePoreza.
 - [x] Podsetnik 7 dana pred rok i na dan roka (15. u mesecu), sopstveni rokovi (komunalna taksa i drugo) sa podsetnikom.
 - [x] Nalog za plaćanje sa QR kodom i spiskom šifara plaćanja.
-- [ ] Sačuvani primaoci za naloge.
+- [x] Sačuvani primaoci za naloge i PDF naloga (v2.34.0).
 
 **E. Besplatni alati**
 - [x] Test samostalnosti (9 kriterijuma); kriterijum 6 se popunjava iz faktura.
 - [x] Kalkulator poreza i doprinosa sa stopama koje se menjaju.
 - [x] Spisak šifara plaćanja sa pretragom (zvanična NBS lista).
-- [ ] Isti alati na sajtu, kao mamac za kupce.
+- [ ] Isti alati na sajtu, kao mamac za kupce (sajt se gradi uskoro, odluka 07.12.2026).
 
 **F. Pregled i arhiva**
 - [x] Pregled: prihod po mesecima, neplaćene fakture, rokovi u narednih 30 dana, ulazne eFakture koje čekaju.
-- [ ] Elektronska arhiva: rešenja, APR izvodi, sopstveni dokumenti; pretraga; rok čuvanja po zakonu.
+- [x] Elektronska arhiva (ekran Arhiva): rešenja, APR izvodi, ugovori, izvodi, sopstveni dokumenti; pretraga, kategorije, rok čuvanja kao predlog (v2.34.0). Rokove po zakonu potvrditi sa knjigovođom.
 - [x] Preporuke iz pravila, bez slanja podataka napolje (blizina limita, kupac preko 70% prihoda, faktura koja kasni, rešenje koje nije upisano).
 - [ ] Analiza preko jezičkog modela, samo uz izričit pristanak. Odlučiti kasnije.
 
 **G. Više firmi i knjigovođa**
 - [x] Više firmi u jednoj aplikaciji, svaka sa svojim dokumentima, kupcima, brojevima i KPO knjigom.
 - [x] Paket za knjigovođu: folder sa KPO (PDF i CSV), spiskom dokumenata i PDF-om svakog izdatog dokumenta za godinu.
-- [ ] U paket za knjigovođu dodati ulazne eFakture i izbor perioda (mesec, kvartal).
+- [x] Paket za knjigovođu po godini, kvartalu ili mesecu, sa ulaznim eFakturama, prilozima i dokumentima iz arhive (v2.34.0).
 - [x] Više tekućih računa, jedan izabran za fakturu i QR kod.
 
 **H. Iz hrvatskog Paušalka (pausalko.com)**
@@ -303,7 +313,7 @@ Prednosti eIsprava u odnosu na oba: podaci ostaju na Mac-u (bez tuđeg servera, 
 - [x] Magacin: prijemnica, normativi, stanje i vrednost zalihe, upozorenje ispod minimuma, skidanje sa stanja pri fakturisanju.
 - [x] Ugovori sa kupcima i podsetnik 30 i 7 dana pred istek.
 - [x] Sati rada po klijentu, faktura iz neplaćenih sati, izveštaj u CSV.
-- [ ] Članarine: podsetnik članu mejlom pred istek (dopuna evidencije članova).
+- [x] Članarine: mejl člana i podsetnik mejlom preko programa Mail (v2.34.0). Automatsko slanje bez klika traži server (vidi „uz dodatni uslov“).
 
 ### TODO: uz dodatni uslov (odobrenje države, server ili posebna odluka)
 
@@ -320,7 +330,7 @@ Svaka stavka čeka uslov naveden uz nju. Uz svaku je navedeno šta u ROADMAP-u v
 - **Ne pravi se:** virtuelna kancelarija (adresa sedišta) i knjigovodstvene usluge. To su usluge koje traže prostoriju, prijem pošte, licenciranog knjigovođu i odgovornost za tuđe knjige; program ih ne može zameniti.
 
 **Otvorena pitanja za korisnika**
-- [ ] Cena paketa Paušal: predlog 3.990 din godišnje (Paušalko košta 9.600 do 21.600 godišnje). Upisana u aplikaciju i Worker, čeka potvrdu.
+- [ ] Cene paketa (07.12.2026): korisnik se slaže da Poslovni mora da poskupi jer sadrži Paušal. Predlog cena i opcija paketa bez Paušala su u razgovoru od 07.12.2026; u aplikaciji i Worker-u je još 3.990 za Paušal i 5.990 za Poslovni.
 - [ ] Razgovor sa knjigovođom (vidi „Nije provereno sa pravim podacima“).
 
 ## Druge upotrebe čitača i kartice

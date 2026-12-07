@@ -336,6 +336,7 @@ final class PausalWatcher: ObservableObject {
         guard !store.data.firms.isEmpty, License.shared.allows(.invoices) else { return }
         let made = store.runRecurring()
         if !made.isEmpty { notify("recurring-\(Date().timeIntervalSince1970)", "Ponavljajuće fakture", "Napravljeno nacrta: \(made.count). Pregledajte ih i pošaljite kupcima.") }
+        checkLimits(store)
         if License.shared.allows(.sef) { await checkSEF(store) }
         await PausalReminders.schedule(store)
     }

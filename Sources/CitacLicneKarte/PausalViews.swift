@@ -28,6 +28,7 @@ struct PausalView: View {
                 case .sef: SEFView()
                 case .tools: ToolsView()
                 case .firm: FirmView()
+                case .archive: ArchiveView()
                 }
             }
         }
@@ -161,6 +162,7 @@ struct OverviewView: View {
         let unpaid = store.unpaid()
         let unpaidSum = unpaid.reduce(0) { $0 + store.payable($1) * $1.rate - $1.paid * $1.rate }
         PausalScreen(title: "Pregled", subtitle: "Prihod, limiti, neplaćene fakture i rokovi za \(store.firm?.shownName ?? "firmu").") {
+            FirstStepsPanel()
             HStack(spacing: 12) {
                 tile("Prihod ove godine", Money.format(limits.year, decimals: 0) + " din", "calendar")
                 tile("Poslednjih 365 dana", Money.format(limits.last365, decimals: 0) + " din", "clock.arrow.circlepath")
@@ -472,12 +474,14 @@ struct DocEditor: View {
                 linesPanel
                 if doc.kind == .invoice { advancesPanel }
                 notePanel
+                attachmentsPanel
                 if doc.kind.payable && doc.sentAt != nil { paymentsPanel }
                 if doc.kind == .invoice { recurringPanel }
                 if let s = doc.sef { sefPanel(s) }
             }
             .padding(28).frame(maxWidth: 960, alignment: .leading).frame(maxWidth: .infinity)
         }
+        .task { if doc.currency != "RSD" && doc.rate <= 0 { await fetchRate() } }
         .confirmationDialog(t("Stornirati dokument \(doc.number)?"), isPresented: $confirmCancel) {
             Button(t("Storniraj"), role: .destructive) { Task { await cancelDoc() } }
         } message: {
@@ -550,8 +554,12 @@ struct DocEditor: View {
     }
 
     private func issue() {
+        if let f = firm, case let missing = FirstSteps.firmProblems(f), !missing.isEmpty {
+            message = ("Pre izdavanja upišite podatke firme (deo Firma): " + missing.joined(separator: ", ") + ".", false); return
+        }
         if doc.party == nil && !doc.kind.supplierSide && doc.kind != .receipt { message = ("Izaberite kupca pre izdavanja.", false); return }
         if doc.lines.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) { message = ("Svaka stavka mora imati opis.", false); return }
+        if doc.currency != "RSD" && doc.rate <= 0 { message = ("Upišite kurs ili ga preuzmite dugmetom „Srednji kurs NBS“.", false); return }
         edit { $0.sentAt = Date() }
         message = ("Dokument je izdat\(doc.kind.income ? " i upisan u KPO knjigu" : "").", true)
     }
@@ -575,7 +583,7 @@ struct DocEditor: View {
         let body = english
             ? "Hello,\n\nplease find attached \(doc.kind.english.lowercased()) \(doc.number).\n\nKind regards,\n\(firm?.owner ?? "")"
             : "Poštovani,\n\nu prilogu je \(doc.kind.title.lowercased()) \(doc.number).\n\nSrdačan pozdrav,\n\(firm?.owner ?? "")"
-        if Mail.compose(to: doc.party?.email ?? "", subject: "\(english ? doc.kind.english : doc.kind.title) \(doc.number)", body: body, files: [url]) {
+        if Mail.compose(to: doc.party?.email ?? "", subject: "\(english ? doc.kind.english : doc.kind.title) \(doc.number)", body: body, files: [url] + store.attachments(id)) {
             markIssued()
         } else { message = ("Program Mail nije podešen. Sačuvajte PDF i pošaljite ga iz svog programa za poštu.", false) }
     }
@@ -804,6 +812,27 @@ struct DocEditor: View {
             TextEditor(text: bind(\.note)).font(.body).frame(minHeight: 60).scrollContentBackground(.hidden)
                 .disabled(locked)
             Text(t("Na fakturi uvek piše da PDV nije obračunat jer obveznik nije u sistemu PDV-a (član 33).")).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var attachmentsPanel: some View {
+        panel("Prilozi") {
+            let files = store.attachments(id)
+            if files.isEmpty { Text(t("Specifikacija, ugovor ili izveštaj koji ide uz dokument. Šalje se u istom mejlu.")).font(.callout).foregroundStyle(.secondary) }
+            ForEach(files, id: \.self) { u in
+                HStack {
+                    Image(systemName: "paperclip").foregroundStyle(.secondary)
+                    Button(u.lastPathComponent) { NSWorkspace.shared.open(u) }.buttonStyle(.plain)
+                    Spacer()
+                    Button { store.detach(u.lastPathComponent, from: id) } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help(t("Ukloni prilog"))
+                }
+            }
+            Button {
+                let p = NSOpenPanel(); p.allowsMultipleSelection = true
+                if p.runModal() == .OK { for u in p.urls { store.attach(u, to: id) } }
+            } label: { Label(t("Dodaj prilog"), systemImage: "paperclip") }
+            .buttonStyle(SoftButtonStyle())
         }
     }
 

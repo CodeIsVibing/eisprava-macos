@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.34.0 (2026-12-07)
+
+- **Prvi koraci na ekranu Pregled.** Lista onoga što treba podesiti pre prve fakture: podaci firme, šifra delatnosti, iznosi sa poreskog rešenja, prvi kupac i prva izdata faktura, uz opcioni logo i eFakturu. Koraci se štikliraju sami čim su podaci ispravno upisani, a klik na korak otvara deo gde se podešava.
+- **Faktura ne može da se izda bez ispravnih podataka firme** (naziv, adresa i mesto, PIB, matični broj, tekući račun), ni u stranoj valuti bez kursa. Aplikacija tačno kaže šta nedostaje.
+- **Faktura iz obrazaca:** dugme „Napravi fakturu“ na radnom nalogu, rent-a-car ugovoru, najmu vozila, komisionoj prodaji, zakupu i kupoprodaji pravi nacrt fakture sa kupcem i iznosom iz obrasca. Zakup dobija mesečno ponavljanje.
+- **Članarine:** mejl člana, podsetnik o članarini mejlom i faktura za članarinu, iz menija „Članarina“ u evidenciji članova.
+- **Prilozi uz fakturu:** specifikacija, ugovor ili izveštaj idu u isti mejl i u paket za knjigovođu.
+- **Arhiva:** nov ekran za poreska rešenja, APR izvode, ugovore, izvode i druge dokumente firme, sa kategorijom, datumom i rokom čuvanja. Dokumenti ulaze u rezervnu kopiju.
+- **Paket za knjigovođu** po godini, kvartalu ili mesecu, sa ulaznim eFakturama, prilozima i dokumentima iz arhive.
+- **Obaveštenje kada prihod pređe 80%, 90% i 100%** limita od 6 i 8 miliona.
+- **Nalog za plaćanje:** sačuvani primaoci i PDF naloga sa QR kodom.
+- **Vodič „Kako se otvara eFaktura“** na ekranu eFaktura, korak po korak.
+
 ## v2.33.1 (2026-12-07)
 
 - **Sekcije bočne trake se sada stvarno otvaraju i zatvaraju klizanjem.** U 2.33.0 sadržaj sekcije se samo pojavljivao i nestajao, bez animacije. Stavke sada klize ispod naslova sekcije i postepeno se pojavljuju. Kada je uključeno „Smanji pokrete“ u macOS-u, stavke se samo postepeno pojavljuju i nestaju.

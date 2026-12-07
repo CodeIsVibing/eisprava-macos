@@ -565,8 +565,11 @@ struct MembersView: View {
 struct FeeMenu: View {
     let member: Member
     @ObservedObject private var store = MemberStore.shared
+    @EnvironmentObject var monitor: CardMonitor
     @State private var picking = false
     @State private var day = Date()
+    @State private var editingEmail = false
+    @State private var email = ""
 
     var body: some View {
         Menu(t("Članarina")) {
@@ -577,9 +580,32 @@ struct FeeMenu: View {
             Divider()
             Button(t("Važi do datuma…")) { day = member.paidUntil ?? Date(); picking = true }
             if member.paidUntil != nil { Button(t("Ukloni članarinu"), role: .destructive) { store.setPaidUntil(member.id, nil) } }
+            Divider()
+            Button(t("Pošalji podsetnik mejlom")) { _ = MemberEmails.remind(member) }
+            Button(t(MemberEmails.get(member.id).isEmpty ? "Upiši mejl člana…" : "Promeni mejl člana…")) { email = MemberEmails.get(member.id); editingEmail = true }
+            if License.shared.allows(.invoices), PausalStore.shared.firm != nil {
+                Button(t("Napravi fakturu za članarinu")) {
+                    let ps = PausalStore.shared
+                    guard let doc = InvoiceFrom.make(member: member, store: ps) else { return }
+                    ps.upsert(doc); DocumentsView.open = doc.id; monitor.route = .pausal(.documents)
+                }
+            }
         }
         .fixedSize()
         .help(t("Produžava članarinu od dana posle trenutnog isteka, ili od danas ako je istekla."))
+        .popover(isPresented: $editingEmail) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(t("Mejl člana")).font(.headline)
+                Text(t("Za podsetnik o članarini i fakturu. Čuva se samo na ovom Mac-u.")).font(.caption).foregroundStyle(.secondary)
+                TextField("ime@primer.rs", text: $email).textFieldStyle(.roundedBorder).frame(width: 260)
+                HStack {
+                    Spacer()
+                    Button(t("Otkaži")) { editingEmail = false }
+                    Button(t("Sačuvaj")) { MemberEmails.set(member.id, email.trimmingCharacters(in: .whitespaces)); editingEmail = false }.keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(14)
+        }
         .popover(isPresented: $picking) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(t("Članarina važi do")).font(.headline)

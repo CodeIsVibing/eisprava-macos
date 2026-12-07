@@ -4,7 +4,7 @@ import Security
 // MARK: - Screens of the "Paušal" section
 
 enum PausalTab: String, CaseIterable, Identifiable, Hashable {
-    case overview, documents, parties, products, activities, kpo, taxes, sef, tools, firm
+    case overview, documents, parties, products, activities, kpo, taxes, sef, tools, firm, archive
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -18,6 +18,7 @@ enum PausalTab: String, CaseIterable, Identifiable, Hashable {
         case .sef: "eFaktura"
         case .tools: "Alati"
         case .firm: "Firma"
+        case .archive: "Arhiva"
         }
     }
     var symbol: String {
@@ -32,6 +33,7 @@ enum PausalTab: String, CaseIterable, Identifiable, Hashable {
         case .sef: "tray.and.arrow.down"
         case .tools: "wrench.adjustable"
         case .firm: "building.2"
+        case .archive: "archivebox"
         }
     }
     var help: String {
@@ -46,6 +48,7 @@ enum PausalTab: String, CaseIterable, Identifiable, Hashable {
         case .sef: "Slanje faktura u eFakturu (SEF), statusi i ulazne fakture sa rokom od 15 dana."
         case .tools: "Test samostalnosti, kalkulator poreza i doprinosa, šifre plaćanja."
         case .firm: "Podaci firme na fakturi, više firmi, računi, logo, numeracija."
+        case .archive: "Poreska rešenja, APR izvodi, ugovori i drugi dokumenti firme, sa rokom čuvanja."
         }
     }
     var feature: License.Feature {
@@ -384,6 +387,60 @@ struct PausalData: Codable {
     var incoming: [IncomingInvoice] = []
     var taxPaid: [String] = []
     var selected: UUID?
+    // Added in 2.34: files attached to documents, archive, saved payees, limit alerts already sent
+    var attachments: [UUID: [String]] = [:]      // document id -> file names in the attachments folder
+    var archive: [ArchiveItem] = []
+    var payees: [Payee] = []
+    var limitAlerts: [String] = []               // "firm|year|6M|80"
+
+    init() {}
+
+    /// Every list is optional, so a file from an older version still opens after new lists are added.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        firms = try c.decodeIfPresent([Firm].self, forKey: .firms) ?? []
+        parties = try c.decodeIfPresent([Party].self, forKey: .parties) ?? []
+        products = try c.decodeIfPresent([Product].self, forKey: .products) ?? []
+        docs = try c.decodeIfPresent([PausalDoc].self, forKey: .docs) ?? []
+        kpo = try c.decodeIfPresent([KPOManual].self, forKey: .kpo) ?? []
+        activities = try c.decodeIfPresent([Activity].self, forKey: .activities) ?? []
+        deadlines = try c.decodeIfPresent([Deadline].self, forKey: .deadlines) ?? []
+        incoming = try c.decodeIfPresent([IncomingInvoice].self, forKey: .incoming) ?? []
+        taxPaid = try c.decodeIfPresent([String].self, forKey: .taxPaid) ?? []
+        selected = try c.decodeIfPresent(UUID.self, forKey: .selected)
+        attachments = try c.decodeIfPresent([UUID: [String]].self, forKey: .attachments) ?? [:]
+        archive = try c.decodeIfPresent([ArchiveItem].self, forKey: .archive) ?? []
+        payees = try c.decodeIfPresent([Payee].self, forKey: .payees) ?? []
+        limitAlerts = try c.decodeIfPresent([String].self, forKey: .limitAlerts) ?? []
+    }
+}
+
+/// A file kept in the Paušal archive (tax decision, APR excerpt, own document).
+struct ArchiveItem: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var firmID: UUID
+    var title = ""
+    var category = "Ostalo"
+    var file = ""                 // file name inside the archive folder
+    var date = Date()
+    var keepYears = 0             // 0 = keep permanently
+    var note = ""
+
+    static let categories: [(String, Int)] = [("Poresko rešenje", 10), ("APR izvod i rešenje", 0), ("Ugovor", 10),
+                                              ("Izvod iz banke", 10), ("Ulazna faktura", 10), ("Ostalo", 0)]
+    var keepUntil: Date? { keepYears == 0 ? nil : Calendar.current.date(byAdding: .year, value: keepYears, to: date) }
+}
+
+/// A saved recipient for payment orders.
+struct Payee: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var firmID: UUID
+    var name = ""
+    var account = ""
+    var code = "221"
+    var model = ""
+    var reference = ""
+    var purpose = ""
 }
 
 // MARK: - Store
@@ -704,7 +761,7 @@ final class PausalStore: ObservableObject {
         f.pib = "100000024"; f.mb = "60000001"; f.activity = "7410"; f.accounts = ["160-0000000123456-54"]; f.email = "studio@primer.rs"
         f.phone = "060 000 0000"; f.place = "Beograd"
         f.taxes[0].amount = 6_160; f.taxes[1].amount = 14_784; f.taxes[2].amount = 6_345; f.taxes[3].amount = 462
-        for i in f.taxes.indices { f.taxes[i].account = ["840-711122843-32", "840-721313843-74", "840-721419843-73", "840-721325843-61"][i]; f.taxes[i].reference = "5001610000002400" }
+        for i in f.taxes.indices { f.taxes[i].account = ["840-711122843-32", "840-721313843-74", "840-721419843-40", "840-721325843-61"][i]; f.taxes[i].reference = "5001610000002400" }
         s.data.firms = [f]; s.data.selected = f.id
         let clients: [(String, String, String, String)] = [("Primer Digital doo", "100000032", "Beograd", "RSD"), ("Kafeterija Primer", "100000040", "Novi Sad", "RSD"),
                                                            ("Example GmbH", "", "Berlin", "EUR"), ("Marko Ilić", "", "Niš", "RSD")]

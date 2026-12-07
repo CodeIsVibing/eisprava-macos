@@ -1291,6 +1291,17 @@ struct ContractView: View {
                 .help(t("Čuva ugovor kao PDF, na primer za elektronski potpis."))
                 Button { preview(tpl) } label: { Label(t("Pregled"), systemImage: "eye") }.buttonStyle(SoftButtonStyle())
                     .help(t("Otvara ugovor u programu Preview, pre štampe."))
+                if InvoiceFrom.supports(tpl.id), License.shared.allows(.invoices), PausalStore.shared.firm != nil {
+                    Button {
+                        let store = PausalStore.shared
+                        guard let doc = InvoiceFrom.make(from: draft, store: store) else { return }
+                        store.upsert(doc)
+                        DocumentsView.open = doc.id
+                        monitor.route = .pausal(.documents)
+                    } label: { Label(t("Napravi fakturu"), systemImage: "doc.plaintext") }
+                    .buttonStyle(SoftButtonStyle())
+                    .help(t("Nacrt fakture sa kupcem i iznosom iz ovog obrasca, u delu Paušal. Pre izdavanja ga proverite."))
+                }
             }
             .disabled(!missing.isEmpty)
             .padding(.top, 6)
