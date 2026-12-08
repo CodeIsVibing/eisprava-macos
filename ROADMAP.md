@@ -159,7 +159,7 @@ Ekran „Provera kazni“ u grupi „Moja lična karta“. Registar neplaćenih 
 - Automatska pretraga bez captcha nije moguća i ne pravi se: registar nema javni API, a zaobilaženje captcha se ne radi.
 - Polja registra (Angular, PrimeNG): `idFIRST_NAME`, `idLAST_NAME`, `idIDENTIFICATION_NUMBER` (id je na omotaču maske, polje je unutra). Ako sud promeni sajt, popraviti `FinesRegister.fillScript` u Fines.swift.
 - Bez kolačića i keša (nonPersistent). Štampa rezultata i uplatnica preko dugmeta aplikacije, jer web view ignoriše window.print().
-- Na istom ekranu: eUprava „Moji podaci, Prekršaji“, kazneni poeni (MUP preko eUprave) i kazne za parking (po tablicama, kod gradskog parking servisa).
+- Na istom ekranu (v2.38.1): eUprava usluge MUP-a „Pregled saobraćajnih prekršaja“ (`/usluge/01038?isNew=True`, sa kaznenim poenima) i „Izjašnjenje o upravljanju vozilom“ (`/usluge/01019?isNew=True`), pravilo o pola kazne u 8 dana (čl. 173 ZOP) i kazne za parking. Bez `?isNew=True` eUprava javlja da stranica ne postoji.
 - Otvoreno: da li registar nalazi osobu kada su ime i prezime upisani latinicom ili ćirilicom. Na ekranu postoji izbor pisma; potvrditi na pravoj kartici (PROVERE.md 4.11).
 - Snimci ekrana: `--demo --show-fines` (pre PIN-a) i `--demo --show-fines --show-fines-search` (registar sa upisanim demo podacima).
 

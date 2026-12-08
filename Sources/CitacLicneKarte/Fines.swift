@@ -4,6 +4,12 @@ import WebKit
 /// Register of unpaid fines of the Ministry of Justice (rnk.sipres.sud.rs). The site asks for a
 /// captcha, so the app never searches on its own: after the card PIN it fills name, surname and
 /// JMBG into the site's form, and the person types the captcha and starts the search.
+/// MUP services on eUprava for traffic offences (checked 08.12.2026; without ?isNew=True the page is not found).
+enum EUprava {
+    static let offences = URL(string: "https://euprava.gov.rs/usluge/01038?isNew=True")!
+    static let driverStatement = URL(string: "https://euprava.gov.rs/usluge/01019?isNew=True")!
+}
+
 enum FinesRegister {
     static let url = URL(string: "https://rnk.sipres.sud.rs/")!
 
@@ -201,19 +207,27 @@ struct FinesView: View {
         }
     }
 
-    /// Fines the register does not hold, or holds under another key.
+    /// Traffic offences are kept by the police (MUP) until a case reaches a court; parking fines by city services.
     private var otherChecks: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(t("Šta registar ne pokazuje")).font(.headline)
+            Text(t("Saobraćajni prekršaji i parking")).font(.headline)
             Panel {
-                info("person.text.rectangle", "eUprava, Moji podaci, Prekršaji",
-                     "Evidencija prekršaja vezana za vaš JMBG. Prijava ličnom kartom, podešavanje je u delu Prijava na portale.") {
-                    Button(t("Otvori eUpravu")) { NSWorkspace.shared.open(URL(string: "https://euprava.gov.rs")!) }
+                info("car", "Saobraćajni prekršaji",
+                     "Pregled na eUpravi: svi prekršaji iz evidencije MUP-a, aktuelni i završeni, sa iznosom i rokom za uplatu, kaznenim poenima i zabranom upravljanja vozilom. Prijava ličnom kartom (deo Prijava na portale) ili aplikacijom ConsentID.") {
+                    Button(t("Otvori pregled")) { NSWorkspace.shared.open(EUprava.offences) }
                         .buttonStyle(SoftButtonStyle())
+                        .help(t("eUprava, usluga MUP-a „Pregled saobraćajnih prekršaja“"))
                 }
                 Divider().padding(.leading, 44)
-                info("car", "Kazneni poeni",
-                     "Obaveštenje o broju kaznenih poena izdaje MUP, na zahtev preko eUprave (usluge za vozačke dozvole), uz taksu.") { EmptyView() }
+                info("person.fill.questionmark", "Ko je vozio",
+                     "Kada MUP traži da se vlasnik vozila izjasni ko je vozio u vreme prekršaja, poziv stiže u eSanduče na eUpravi. Odgovor se daje na eUpravi i potpisuje elektronski.") {
+                    Button(t("Otvori izjašnjenje")) { NSWorkspace.shared.open(EUprava.driverStatement) }
+                        .buttonStyle(SoftButtonStyle())
+                        .help(t("eUprava, usluga MUP-a „Izjašnjenje o upravljanju vozilom u vreme saobraćajnog prekršaja“"))
+                }
+                Divider().padding(.leading, 44)
+                info("clock.badge.checkmark", "Pola kazne u roku od 8 dana",
+                     "Ko u roku od 8 dana od prijema prekršajnog naloga plati polovinu kazne, prihvatio je odgovornost i postupak je završen (član 173 Zakona o prekršajima). Poziv za plaćanje i uputstvo stižu u eSanduče.") { EmptyView() }
                 Divider().padding(.leading, 44)
                 info("parkingsign", "Kazne za parking",
                      "Vode se po registarskoj oznaci vozila, kod parking servisa grada gde je kazna izdata.") { EmptyView() }

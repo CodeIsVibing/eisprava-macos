@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.38.1 (2026-12-08)
+
+- **Saobraćajni prekršaji na eUpravi.** Na ekranu „Provera kazni“ dugme vodi pravo na uslugu MUP-a „Pregled saobraćajnih prekršaja“: aktuelni i završeni prekršaji, iznos i rok za uplatu, kazneni poeni i zabrana upravljanja vozilom. Novo dugme vodi na „Izjašnjenje o upravljanju vozilom“, za poziv MUP-a da vlasnik vozila navede ko je vozio.
+- Napomena o pravilu iz člana 173 Zakona o prekršajima: ko u roku od 8 dana plati polovinu kazne, postupak je završen.
+- Uklonjen netačan red da kaznene poene MUP izdaje samo na zahtev, uz taksu. Poeni se sada vide besplatno u pregledu na eUpravi.
+
 ## v2.38.0 (2026-12-08)
 
 - **Provera kazni.** Novi ekran u grupi „Moja lična karta“ otvara Registar neplaćenih kazni Ministarstva pravde u samoj aplikaciji. Posle PIN-a lične karte ime, prezime i JMBG se upišu sami, a vi samo upišete odgovor sa slike i kliknete Pretraga. Rezultat i uplatnice mogu da se odštampaju. Funkcija je besplatna.
