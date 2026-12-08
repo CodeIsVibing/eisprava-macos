@@ -10,8 +10,8 @@
 # code 3 in that case, and the app repeats it through the macOS password dialog.
 set -euo pipefail
 
-APP_VERSION="2.38.1"
-APP_SHA="73a9b96cf4d9c63912ce2c9e724a97540152e0fd2e21ac4c82abba62a1df9bd0"
+APP_VERSION="2.39.0"
+APP_SHA="4d96a16e82277b42c0b406d9b1943abb757f8af6d4f4ddff0ae4c82113b7f3c8"
 REPO="CodeIsVibing/eisprava-macos"
 ZIP_URL="https://github.com/$REPO/releases/download/v$APP_VERSION/eIsprava-$APP_VERSION.zip"
 APP_NAME="eIsprava.app"

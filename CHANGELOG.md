@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.39.0 (2026-12-08)
+
+- **Rezultat provere kazni piše aplikacija.** Posle pretrage iznad registra stoji jasan odgovor: da nema neplaćenih kazni, ili koliko stavki postoji i kod kog suda. Kada zbir sa slike nije tačan ili ima previše pretraga, i to piše. Dovoljno je upisati zbir sa slike i pritisnuti Enter.
+- **Provera bez PIN-a.** Ko ne zna PIN, klikne „Ne znam PIN“ i potvrdi da je kartica njegova. Ime, prezime i JMBG se i tada upišu sami.
+
 ## v2.38.1 (2026-12-08)
 
 - **Saobraćajni prekršaji na eUpravi.** Na ekranu „Provera kazni“ dugme vodi pravo na uslugu MUP-a „Pregled saobraćajnih prekršaja“: aktuelni i završeni prekršaji, iznos i rok za uplatu, kazneni poeni i zabrana upravljanja vozilom. Novo dugme vodi na „Izjašnjenje o upravljanju vozilom“, za poziv MUP-a da vlasnik vozila navede ko je vozio.

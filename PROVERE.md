@@ -162,3 +162,6 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 4. Prebacite pismo na „Ćirilica“, upišite novi odgovor sa slike i ponovo kliknite Pretraga. Zapišite da li je odgovor isti. Tako znamo koje pismo registar traži.
 - [ ] 5. Ako registar pokaže kaznu: kliknite dugme za štampu u aplikaciji i proverite da li se uplatnica štampa cela.
 - [ ] 6. Izvadite karticu. Pretraga treba odmah da se zatvori.
+- [ ] 7. Posle pretrage iznad registra treba da piše rezultat (zelena traka „nema neplaćenih kazni“ ili crvena sa brojem stavki). Uporedite sa tabelom registra.
+- [ ] 8. Upišite namerno pogrešan zbir: traka treba da kaže da zbir nije tačan.
+- [ ] 9. Bez PIN-a: „Ne znam PIN“, označite potvrdu, „Otvori registar bez PIN-a“. Podaci treba da se upišu sami.

@@ -647,6 +647,9 @@ enum SelfTest {
             check(Script.cyrillic("fajl (.pdf) ili .docx, 15 EUR") == "фајл (.pdf) или .docx, 15 EUR", "extensions stay \(Script.cyrillic("fajl (.pdf) ili .docx, 15 EUR"))")
             check(Script.cyrillic("eUprava") == "еУправа" && Script.latin(Script.cyrillic("Ljubav i džem")) == "Ljubav i džem", "round trip")
             check(FinesRegister.fillScript(first: "Pe\"tar", last: "O'Neil\\", jmbg: "0101990710006").hasSuffix("})([\"Pe\\\"tar\",\"O'Neil\\\\\",\"0101990710006\"]);"), "fines fill escapes")
+            check(FinesRegister.parse(status: 200, body: "\"Disallowed\"") == .wrongCaptcha && FinesRegister.parse(status: 200, body: "{\"data\":null}") == .clean
+                  && FinesRegister.parse(status: 200, body: "{\"data\":[{\"COURT_CASE_ADDED_NAME\":\"PS Novi Sad\"},{\"COURT_CASE_ADDED_NAME\":\"PS Novi Sad\"}]}") == .found(count: 2, courts: ["PS Novi Sad"])
+                  && FinesRegister.parse(status: 429, body: "") == .tooMany, "fines result parse")
             check(CardReader.padPIN("1234") == [0x31, 0x32, 0x33, 0x34, 0, 0, 0, 0], "pin pad")
             check(!CardReader.validPIN("12a4") && CardReader.validPIN("1234") && !CardReader.validPIN("123456789"), "pin validation")
             check(CardReader.triesLeft([0x63, 0xC2]) == 2, "pin tries")

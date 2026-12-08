@@ -161,6 +161,9 @@ Ekran „Provera kazni“ u grupi „Moja lična karta“. Registar neplaćenih 
 - Bez kolačića i keša (nonPersistent). Štampa rezultata i uplatnica preko dugmeta aplikacije, jer web view ignoriše window.print().
 - Na istom ekranu (v2.38.1): eUprava usluge MUP-a „Pregled saobraćajnih prekršaja“ (`/usluge/01038?isNew=True`, sa kaznenim poenima) i „Izjašnjenje o upravljanju vozilom“ (`/usluge/01019?isNew=True`), pravilo o pola kazne u 8 dana (čl. 173 ZOP) i kazne za parking. Bez `?isNew=True` eUprava javlja da stranica ne postoji.
 - Otvoreno: da li registar nalazi osobu kada su ime i prezime upisani latinicom ili ćirilicom. Na ekranu postoji izbor pisma; potvrditi na pravoj kartici (PROVERE.md 4.11).
+- v2.39.0: rezultat pretrage aplikacija čita iz odgovora registra (XHR na `api/Administration/RNKSearch`, skripta `captureScript`): `"Disallowed"` znači pogrešan zbir, `data` su neplaćene stavke (`COURT_CASE_ADDED_NAME` je sud), 429 znači previše pretraga. Pravi odgovor sa stavkama još nije viđen; proveriti na kartici sa kaznom.
+- v2.39.0: put bez PIN-a („Ne znam PIN“) uz potvrdu korisnika da je kartica njegova (odluka korisnika 08.12.2026).
+- Potpuno automatska pretraga (aplikacija sama rešava zbir sa slike) se ne pravi: to je zaobilaženje zaštite registra od automatskih upita.
 - Snimci ekrana: `--demo --show-fines` (pre PIN-a) i `--demo --show-fines --show-fines-search` (registar sa upisanim demo podacima).
 
 ### Evidencija članova: urađeno u v2.25.0, dorađeno u v2.26.0 (paket Poslovni)

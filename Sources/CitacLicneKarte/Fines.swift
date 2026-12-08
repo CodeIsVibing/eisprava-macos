@@ -40,6 +40,52 @@ enum FinesRegister {
         })(\(values));
         """
     }
+
+    /// Passes every answer to the search request (XHR to api/Administration/RNKSearch) to the app.
+    static let captureScript = """
+    (function () {
+      var open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.open = function (m, u) { this.__rnk = /RNKSearch/.test(u); return open.apply(this, arguments); };
+      XMLHttpRequest.prototype.send = function () {
+        if (this.__rnk) this.addEventListener('loadend', function () {
+          window.webkit.messageHandlers.fines.postMessage({ status: this.status, body: this.responseText || '' });
+        });
+        return send.apply(this, arguments);
+      };
+    })();
+    """
+
+    enum Result: Equatable {
+        case clean
+        case found(count: Int, courts: [String])
+        case wrongCaptcha, tooMany
+        case failed(String)
+    }
+
+    /// The site's own handling: "Disallowed" means a wrong captcha, `data` holds the unpaid items, 429 is too many searches.
+    static func parse(status: Int, body: String) -> Result {
+        if status == 429 { return .tooMany }
+        let obj = try? JSONSerialization.jsonObject(with: Data(body.utf8), options: [.fragmentsAllowed])
+        guard (200..<300).contains(status) else {
+            return .failed((obj as? [String: Any])?["Message"] as? String ?? "registar je odgovorio greškom \(status)")
+        }
+        if let s = obj as? String { return s == "Disallowed" ? .wrongCaptcha : .failed(s) }
+        guard let d = obj as? [String: Any] else { return .failed("registar je poslao nepoznat odgovor") }
+        let rows = d["data"] as? [[String: Any]] ?? []
+        if rows.isEmpty { return .clean }
+        let courts = Set(rows.compactMap { $0["COURT_CASE_ADDED_NAME"] as? String }.filter { !$0.isEmpty })
+        return .found(count: rows.count, courts: courts.sorted())
+    }
+}
+
+/// The content controller keeps its handlers strongly; this keeps the browser free to go when the search closes.
+@MainActor
+private final class FinesMessages: NSObject, WKScriptMessageHandler {
+    weak var browser: FinesBrowser?
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let d = message.body as? [String: Any] else { return }
+        browser?.result = FinesRegister.parse(status: (d["status"] as? NSNumber)?.intValue ?? 0, body: d["body"] as? String ?? "")
+    }
 }
 
 /// Holds the web view, so the screen's buttons (fill again, print, back) can reach it.
@@ -48,6 +94,8 @@ final class FinesBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     let web: WKWebView
     @Published var loading = true
     @Published var failed: String?
+    /// Answer to the last search, read from the site's own request.
+    @Published var result: FinesRegister.Result?
     /// The script runs after every page load, so "Nazad" and reloads keep the data filled in.
     var script = ""
 
@@ -55,8 +103,12 @@ final class FinesBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         let config = WKWebViewConfiguration()
         // Nothing from the search stays on the Mac: no cookies, no cache.
         config.websiteDataStore = .nonPersistent()
+        let messages = FinesMessages()
+        config.userContentController.add(messages, name: "fines")
+        config.userContentController.addUserScript(WKUserScript(source: FinesRegister.captureScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: config)
         super.init()
+        messages.browser = self
         web.navigationDelegate = self
         web.uiDelegate = self
         web.load(URLRequest(url: FinesRegister.url))
@@ -64,7 +116,7 @@ final class FinesBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUI
 
     func fill() { web.evaluateJavaScript(script) }
 
-    func reload() { failed = nil; loading = true; web.load(URLRequest(url: FinesRegister.url)) }
+    func reload() { failed = nil; result = nil; loading = true; web.load(URLRequest(url: FinesRegister.url)) }
 
     /// The site's own print button calls window.print(), which a web view ignores; this prints the visible page.
     func print() {
@@ -114,6 +166,29 @@ private struct FinesPage: View {
     }
 }
 
+/// What the last search found, in plain words, above the page.
+private struct FinesResultBanner: View {
+    @ObservedObject var browser: FinesBrowser
+    let name: String
+    var body: some View {
+        if let r = browser.result {
+            let (symbol, color, text): (String, Color, String) = switch r {
+            case .clean: ("checkmark.seal.fill", .green, "Registar nema neplaćenih kazni za \(name). Ako je ime upisano drugim pismom nego u registru, rezultat može biti prazan i kada kazna postoji: probajte i drugo pismo.")
+            case let .found(n, courts): ("exclamationmark.octagon.fill", .red, "Neplaćenih stavki u registru: \(n)" + (courts.isEmpty ? "." : " (\(courts.joined(separator: ", ")))." ) + " Detalji i uplatnice su u tabeli ispod.")
+            case .wrongCaptcha: ("exclamationmark.triangle.fill", .orange, "Zbir sa slike nije tačan. Registar je dao novu sliku: upišite novi zbir i pritisnite Enter.")
+            case .tooMany: ("hourglass", .orange, "Previše pretraga za kratko vreme. Sačekajte nekoliko minuta pa pokušajte ponovo.")
+            case let .failed(m): ("exclamationmark.triangle.fill", .orange, "Pretraga nije uspela: \(m)")
+            }
+            Label { Text(t(text)).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                .font(.callout.weight(.medium))
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(color.opacity(0.12))
+                .transition(.opacity)
+        }
+    }
+}
+
 private struct FinesSpinner: View {
     @ObservedObject var browser: FinesBrowser
     var body: some View {
@@ -129,6 +204,9 @@ struct FinesView: View {
     /// JMBG of the card whose PIN was confirmed. Another card in the reader locks the search again.
     @State private var unlockedFor: String?
     @State private var browser: FinesBrowser?
+    /// Without the PIN: the person states that the card is theirs.
+    @State private var noPin = false
+    @State private var ownCard = false
     @AppStorage("finesCyrillic") private var cyrillic = false
 
     private var isDemo: Bool { CommandLine.arguments.contains("--demo") }
@@ -164,7 +242,7 @@ struct FinesView: View {
                     Panel {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(t("Potvrdite da je kartica vaša")).font(.headline)
-                            Text(t("Pretraga za drugu osobu je kažnjiva, a korišćenje tuđeg JMBG-a za pretragu je krivično delo. Zato aplikacija upisuje podatke tek posle PIN-a kartice \(card.fullName)."))
+                            Text(t("Pretraga za drugu osobu je kažnjiva, a korišćenje tuđeg JMBG-a za pretragu je krivično delo. Zato aplikacija upisuje podatke tek kada potvrdite da je kartica \(card.fullName) vaša: PIN-om ili, ako ga ne znate, svojom izjavom."))
                                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             if let n = monitor.pinTries, n < 3 {
                                 Label(t(n == 0 ? "PIN je zaključan." : "Preostalo pokušaja: \(n) od 3"), systemImage: "exclamationmark.lock")
@@ -188,9 +266,26 @@ struct FinesView: View {
                                 Label(t(message), systemImage: "exclamationmark.triangle.fill")
                                     .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                             }
+                            Divider().padding(.vertical, 2)
+                            if !noPin {
+                                Button(t("Ne znam PIN")) { noPin = true }
+                                    .buttonStyle(.link)
+                                    .help(t("Pretraga bez PIN-a, uz vašu potvrdu da je kartica vaša."))
+                            } else {
+                                Toggle(isOn: $ownCard) {
+                                    Text(t("Ovo je moja lična karta. Pretražujem samo svoje podatke i za to odgovaram."))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .toggleStyle(.checkbox)
+                                Button(t("Otvori registar bez PIN-a")) { open(card) }
+                                    .buttonStyle(SoftButtonStyle(prominent: true))
+                                    .disabled(!ownCard)
+                            }
                         }
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    // A new card needs its own confirmation
+                    .onChangeOf(card.personalNumber) { _, _ in ownCard = false; noPin = false }
                 }
 
                 Button(t("Otvori registar u pregledaču")) { NSWorkspace.shared.open(FinesRegister.url) }
@@ -255,7 +350,7 @@ struct FinesView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t("Provera kazni: \(card.fullName)")).font(.headline)
-                    Text(t("Upišite odgovor sa slike (zbir dva broja) i kliknite Pretraga. Ako nema neplaćenih kazni, registar javlja da nema rezultata."))
+                    Text(t("Upišite zbir sa slike i pritisnite Enter. Aplikacija ovde napiše da li ima neplaćenih kazni."))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -275,6 +370,8 @@ struct FinesView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider()
+            FinesResultBanner(browser: browser, name: card.fullName)
+                .animation(.easeOut(duration: 0.3), value: browser.result)
             FinesPage(browser: browser)
         }
         .onChangeOf(cyrillic) { _, _ in prepare(browser, card); browser.fill() }
@@ -294,15 +391,19 @@ struct FinesView: View {
         do {
             if !isDemo { try await monitor.withCard { try await $0.verifyPIN(pin) } }
             pin = ""; message = nil
-            let b = FinesBrowser()
-            prepare(b, card)
-            browser = b
-            unlockedFor = card.personalNumber
+            open(card)
         } catch {
             message = error.localizedDescription
         }
         if !isDemo { monitor.pinTries = try? await monitor.withCard { try await $0.pinTriesLeft() } }
     }
 
-    private func lock() { unlockedFor = nil; browser = nil; pin = "" }
+    private func open(_ card: CardDocument) {
+        let b = FinesBrowser()
+        prepare(b, card)
+        browser = b
+        unlockedFor = card.personalNumber
+    }
+
+    private func lock() { unlockedFor = nil; browser = nil; pin = ""; ownCard = false; noPin = false }
 }
