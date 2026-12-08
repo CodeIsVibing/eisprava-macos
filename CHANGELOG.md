@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.37.3 (2026-12-08)
+
+- **Instalacija na novom Mac-u radi do kraja.** Instalaciona skripta se tiho prekidala posle koraka „2/3 Instaliram u Applications...“ kada eIsprava nije bila pokrenuta, a to je uvek slučaj pri prvoj instalaciji. Skripta je pokušavala da zatvori aplikaciju i shvatala kao grešku to što aplikacija ne radi. Sada nastavlja dalje. Aplikacija je ista kao u v2.37.2, promenjena je samo instalaciona skripta.
+
 ## v2.37.2 (2026-12-07)
 
 - **Prijava ličnom kartom u pregledaču radi i posle ažuriranja.** Kada se aplikacija ažurira dok je kartica u čitaču, macOS ugasi drajver kartice. Kada ga posle toga ponovo pokrene, drajver nije umeo da ponovo učita karticu, pa Chrome, Brave i Safari nisu dobijali sertifikat dok se kartica ne izvadi i vrati. Drajver sada sam pronađe karticu u čitaču i nastavi da radi.

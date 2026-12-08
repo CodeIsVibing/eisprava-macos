@@ -74,7 +74,11 @@ as_admin() { if [ $IS_ROOT = 1 ]; then "$@"; else sudo "$@"; fi; }
 
 say "2/3 Instaliram u Applications..."
 # The app updates itself with CITAC_NO_OPEN set and relaunches on its own
-[ -n "${CITAC_NO_OPEN:-}" ] || { pkill -x eIsprava 2>/dev/null; pkill -x CitacLicneKarte 2>/dev/null; true; }
+# pkill fails when nothing runs (fresh install); under set -e that must not end the script
+if [ -z "${CITAC_NO_OPEN:-}" ]; then
+  pkill -x eIsprava 2>/dev/null || true
+  pkill -x CitacLicneKarte 2>/dev/null || true
+fi
 if [ $APP_WRITABLE = 1 ] && [ $IS_ROOT = 0 ]; then
   rm -rf "$APP_PATH"
   ditto "$NEW_APP" "$APP_PATH"
