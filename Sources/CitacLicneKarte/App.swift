@@ -436,8 +436,11 @@ enum SelfTest {
         // Paušal: account check digits, IPS QR text, numbering, tax due date, PDF and UBL of a demo invoice
         ok(IPSQR.account("160-0000000123456-54") == "160000000012345654", "IPS account 18 digits")
         ok(IPSQR.account("160-0000000123456-55") == nil, "IPS account bad check digits refused")
-        let qr = IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 3596.13, code: "253", purpose: "Porez", model: "97", reference: "12-345") ?? ""
-        ok(qr.hasPrefix("K:PR|V:01|C:1|R:") && qr.contains("|I:RSD3596,13|") && qr.contains("|SF:253|") && qr.hasSuffix("|RO:9712-345"), "IPS QR text \(qr)")
+        let qr = IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 3596.13, code: "253", purpose: "Porez", model: "97", reference: "33-345") ?? ""
+        ok(qr.hasPrefix("K:PR|V:01|C:1|R:") && qr.contains("|I:RSD3596,13|") && qr.contains("|SF:253|") && qr.hasSuffix("|RO:9733345"), "IPS QR text \(qr)")
+        ok(IPSQR.valid97("7701610000002400") && !IPSQR.valid97("5001610000002400"), "model 97 control digits")
+        ok(IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 1, purpose: "Porez", model: "97", reference: "12-345") == nil, "bad model 97 reference: no QR")
+        ok(IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 1, purpose: "Avans", model: "00", reference: "-32026")?.hasSuffix("|RO:00-32026") == true, "model 00 keeps dashes")
         ok(Money.parse(Money.format(6_160, decimals: 0)) == 6_160 && Money.parse("1.234.567,8") == 1_234_567.8 && Money.parse("117.2") == 117.2
            && Money.parse("12345.6") == 12_345.6 && Money.parse("3,5") == 3.5, "money parse round trip")
         ok(PausalStore.runningNumber("PR-12/2026") == 12 && PausalStore.runningNumber("7") == 7, "document running number")

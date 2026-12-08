@@ -824,7 +824,7 @@ private struct SlipsPage: View {
                         slipLine("Šifra plaćanja", "253")
                         slipLine("Model i poziv na broj", "\(l.model) \(l.reference)")
                         slipLine("Svrha", "\(l.title), \(month)")
-                        if qr == nil { Text("Račun nije ispravan, QR kod nije napravljen.").font(.system(size: 10)).foregroundStyle(.orange) }
+                        if qr == nil { Text(IPSQR.problem(account: l.account, model: l.model, reference: l.reference) ?? "QR kod nije napravljen.").font(.system(size: 10)).foregroundStyle(.orange) }
                     }
                     Spacer()
                     if let qr, let img = IPSQR.image(qr, size: 110) { Image(nsImage: img).interpolation(.none).resizable().frame(width: 110, height: 110) }
@@ -887,6 +887,10 @@ private struct PaymentOrderSheet: View {
                         Picker("", selection: $order.code) { ForEach(PaymentCodes.all, id: \.0) { c in Text("\(c.0) \(t(c.1))").tag(c.0) } }.labelsHidden()
                     }
                     FormRow(label: "Poziv na broj") { HStack { field("Model", $order.model, width: 50); field("", $order.reference) } }
+                    if order.amount > 0, !order.payee.isEmpty,
+                       let p = IPSQR.problem(account: order.account, model: order.model, reference: order.reference) {
+                        Text(t(p)).font(.caption).foregroundStyle(.orange)
+                    }
                 }
                 VStack {
                     if let qr, let img = IPSQR.image(qr, size: 180) { Image(nsImage: img).interpolation(.none).resizable().frame(width: 180, height: 180) }

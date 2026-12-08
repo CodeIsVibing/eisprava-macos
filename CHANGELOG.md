@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.43.1 (2026-12-09)
+
+- **QR kod za porez i doprinose prolazi u aplikaciji banke.** Kada je poziv na broj po modelu 97 upisan sa crticama (kao na rešenju), QR kod je nosio i crtice, a NBS takav kod odbija. Sada QR kod nosi samo cifre. Provereno NBS validatorom.
+- **Provera poziva na broj po modelu 97.** Ako kontrolni broj poziva na broj nije tačan, aplikacija ne pravi QR kod koji bi banka odbila. Na uplatnici i u nalogu za plaćanje piše da poziv na broj treba ponovo prepisati sa rešenja.
+
 ## v2.43.0 (2026-12-08)
 
 - **Podsetnik pre isteka za svaku karticu.** Pored lične karte (60 i 14 dana ranije) i zdravstvena knjižica ima podsetnik, 30 i 7 dana pre isteka kartice. Saobraćajna i dalje ima podsetnik za registraciju.

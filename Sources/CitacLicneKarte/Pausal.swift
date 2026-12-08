@@ -761,7 +761,7 @@ final class PausalStore: ObservableObject {
         f.pib = "100000024"; f.mb = "60000001"; f.activity = "7410"; f.accounts = ["160-0000000123456-54"]; f.email = "studio@primer.rs"
         f.phone = "060 000 0000"; f.place = "Beograd"
         f.taxes[0].amount = 6_160; f.taxes[1].amount = 14_784; f.taxes[2].amount = 6_345; f.taxes[3].amount = 462
-        for i in f.taxes.indices { f.taxes[i].account = ["840-711122843-32", "840-721313843-74", "840-721419843-40", "840-721325843-61"][i]; f.taxes[i].reference = "5001610000002400" }
+        for i in f.taxes.indices { f.taxes[i].account = ["840-711122843-32", "840-721313843-74", "840-721419843-40", "840-721325843-61"][i]; f.taxes[i].reference = "7701610000002400" }
         s.data.firms = [f]; s.data.selected = f.id
         let clients: [(String, String, String, String)] = [("Primer Digital doo", "100000032", "Beograd", "RSD"), ("Kafeterija Primer", "100000040", "Novi Sad", "RSD"),
                                                            ("Example GmbH", "", "Berlin", "EUR"), ("Marko Ilić", "", "Niš", "RSD")]

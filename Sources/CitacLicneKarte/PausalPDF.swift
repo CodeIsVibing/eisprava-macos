@@ -32,6 +32,24 @@ enum IPSQR {
         return String(d[0..<3]) + "-" + String(d[3..<16]) + "-" + String(d[16..<18])
     }
 
+    /// Model 97 reference: the first two digits are 98 - (rest * 100 mod 97), as the NBS validator checks it.
+    /// ponytail: digits only; model 97 also allows letters for some payments, add them if a user ever needs it.
+    static func valid97(_ reference: String) -> Bool {
+        let d = reference.filter(\.isNumber)
+        guard d.count >= 3, d.count <= 22, let ctl = Int(d.prefix(2)) else { return false }
+        let rest = d.dropFirst(2).reduce(0) { ($0 * 10 + Int(String($1))!) % 97 }
+        return 98 - rest * 100 % 97 == ctl
+    }
+
+    /// Why no QR code can be made, for the user; nil when it can.
+    static func problem(account: String, model: String, reference: String) -> String? {
+        if Self.account(account) == nil { return "Račun nije ispravan, QR kod nije napravljen." }
+        if model == "97", !reference.filter(\.isNumber).isEmpty, !valid97(reference) {
+            return "Poziv na broj nije ispravan po modelu 97, QR kod nije napravljen. Prepišite ga ponovo sa rešenja."
+        }
+        return nil
+    }
+
     static func amount(_ v: Double) -> String {
         "RSD" + String(format: "%.2f", max(0, v)).replacingOccurrences(of: ".", with: ",")
     }
@@ -47,7 +65,9 @@ enum IPSQR {
         if !payer.isEmpty { parts.append("P:" + clean(payer, 70)) }
         parts.append("SF:" + (code.count == 3 ? code : "221"))
         if !purpose.isEmpty { parts.append("S:" + clean(purpose, 35)) }
-        let ref = reference.filter { $0.isNumber || $0 == "-" }
+        guard problem(account: account, model: model, reference: reference) == nil else { return nil }
+        // NBS refuses dashes in a model 97 reference ("97 47-016-..." is written on slips, the QR wants digits only)
+        let ref = reference.filter { $0.isNumber || (model != "97" && $0 == "-") }
         if !ref.isEmpty { parts.append("RO:" + (model.count == 2 ? model : "00") + String(ref.prefix(22))) }
         return parts.joined(separator: "|")
     }
