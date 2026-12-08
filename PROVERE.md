@@ -154,3 +154,11 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 1. Ubacite saobraćajnu dozvolu. Proverite: registarska oznaka, marka, model, vlasnik, datum važenja.
 - [ ] 2. Ubacite zdravstvenu knjižicu. Proverite: ime, LBO, broj zdravstvenog osiguranja, osiguranje do.
 - [ ] 3. Ako neko polje nedostaje ili je pogrešno, uslikajte ekran (podatke prekrijte pre slanja).
+
+### 4.11 Provera kazni
+- [ ] 1. Ubacite svoju ličnu kartu i otvorite „Provera kazni“ (grupa „Moja lična karta“).
+- [ ] 2. Upišite PIN i kliknite „Potvrdi i otvori registar“. Proverite: registar se otvori, a ime, prezime i JMBG su već upisani.
+- [ ] 3. Upišite odgovor sa slike i kliknite Pretraga. Zapišite šta registar odgovori.
+- [ ] 4. Prebacite pismo na „Ćirilica“, upišite novi odgovor sa slike i ponovo kliknite Pretraga. Zapišite da li je odgovor isti. Tako znamo koje pismo registar traži.
+- [ ] 5. Ako registar pokaže kaznu: kliknite dugme za štampu u aplikaciji i proverite da li se uplatnica štampa cela.
+- [ ] 6. Izvadite karticu. Pretraga treba odmah da se zatvori.

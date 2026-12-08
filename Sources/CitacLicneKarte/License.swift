@@ -250,7 +250,7 @@ struct LicenseView: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(t("Licenca")).font(.system(size: 26, weight: .semibold)).tracking(-0.3)
-                    Text(t("Čitanje kartica, prikaz, štampa, PDF i kopiranje su besplatni zauvek. Ostale funkcije rade 30 dana besplatno, a posle toga uz paket Lični, Paušal ili Poslovni."))
+                    Text(t("Čitanje kartica, prikaz, štampa, PDF, kopiranje i provera kazni su besplatni zauvek. Ostale funkcije rade 30 dana besplatno, a posle toga uz paket Lični, Paušal ili Poslovni."))
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Panel {
@@ -326,7 +326,7 @@ struct LicenseView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(t("Šta je u kom paketu")).font(.headline)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 6) {
-                row("Čitanje, prikaz, štampa, PDF, kopiranje", "Besplatno")
+                row("Čitanje, prikaz, štampa, PDF, kopiranje, provera kazni", "Besplatno")
                 Divider()
                 ForEach([License.Feature.sign, .verify, .contracts, .pin, .reminder, .ePorezi], id: \.title) { f in row(f.title, "Svi paketi") }
                 Divider()
@@ -335,7 +335,7 @@ struct LicenseView: View {
                 ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles], id: \.title) { f in row(f.title, "Poslovni, Sve") }
             }
             .font(.callout)
-            Text(t("Besplatno, bez roka: čitanje, prikaz, štampa, PDF i kopiranje. Lični: 1.990 din godišnje. Paušal: 5.990 din godišnje, sa svim iz paketa Lični. Poslovni: 5.990 din godišnje, sa svim iz paketa Lični, bez Paušala. Sve: 8.990 din godišnje, sadrži Lični, Paušal i Poslovni. Cena je po računaru; za Poslovni i Sve popust je 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
+            Text(t("Besplatno, bez roka: čitanje, prikaz, štampa, PDF, kopiranje i provera kazni. Lični: 1.990 din godišnje. Paušal: 5.990 din godišnje, sa svim iz paketa Lični. Poslovni: 5.990 din godišnje, sa svim iz paketa Lični, bez Paušala. Sve: 8.990 din godišnje, sadrži Lični, Paušal i Poslovni. Cena je po računaru; za Poslovni i Sve popust je 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

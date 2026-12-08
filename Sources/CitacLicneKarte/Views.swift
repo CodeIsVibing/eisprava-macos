@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 enum Route: Hashable {
-    case live, firefox, pin, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
+    case live, firefox, pin, fines, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
     case pausal(PausalTab)
     case doc(UUID)
 }
@@ -34,9 +34,11 @@ struct RootView: View {
                 .help(t("Podaci sa kartice koja je u čitaču: pregled, štampa i PDF. Boja tačke pokazuje stanje čitača."))
                 // Grouped by what a person wants to do, in plain words: own card, documents, work with clients.
                 // Within a group, shortest name first.
-                SidebarGroup("Moja lična karta", routes: [.pin, .signature, .firefox], selection: monitor.route) {
+                SidebarGroup("Moja lična karta", routes: [.pin, .fines, .signature, .firefox], selection: monitor.route) {
                     SidebarRow(route: .pin, selection: $monitor.route, locked: !license.allows(.pin)) { Label(t("Promena PIN-a"), systemImage: "key") }
                         .help(t("Promena PIN-a lične karte i broj preostalih pokušaja."))
+                    SidebarRow(route: .fines, selection: $monitor.route) { Label(t("Provera kazni"), systemImage: "banknote") }
+                        .help(t("Neplaćene kazne iz registra Ministarstva pravde: ime, prezime i JMBG se upisuju sami, posle PIN-a."))
                     SidebarRow(route: .signature, selection: $monitor.route) { Label(t("Potpis u oblaku"), systemImage: "signature") }
                         .help(t("Besplatan državni potpis u oblaku (eID) i aplikacija ConsentID: kako se dobija i koristi."))
                     SidebarRow(route: .firefox, selection: $monitor.route) {
@@ -159,6 +161,7 @@ struct RootView: View {
                 case .live: LiveView()
                 case .firefox: FirefoxView(status: $firefox)
                 case .pin: PinView().requires(.pin)
+                case .fines: FinesView()
                 case .signature: SignatureView()
                 case .verify: VerifyView().requires(.verify)
                 case .sign: SignPDFView().requires(.sign)
@@ -188,6 +191,7 @@ struct RootView: View {
             firefox = await FirefoxStatus.checkInBackground()
             if CommandLine.arguments.contains("--show-login") { monitor.route = .firefox }  // screenshots
             if CommandLine.arguments.contains("--show-signature") { monitor.route = .signature }
+            if CommandLine.arguments.contains("--show-fines") { monitor.route = .fines }
             if CommandLine.arguments.contains("--show-verify") { monitor.route = .verify }
             if CommandLine.arguments.contains("--show-sign") { monitor.route = .sign }
             if CommandLine.arguments.contains("--show-guest") { monitor.route = .guest }

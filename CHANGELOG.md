@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.38.0 (2026-12-08)
+
+- **Provera kazni.** Novi ekran u grupi „Moja lična karta“ otvara Registar neplaćenih kazni Ministarstva pravde u samoj aplikaciji. Posle PIN-a lične karte ime, prezime i JMBG se upišu sami, a vi samo upišete odgovor sa slike i kliknete Pretraga. Rezultat i uplatnice mogu da se odštampaju. Funkcija je besplatna.
+- PIN se traži jer je pretraga za drugu osobu kažnjiva. Kada se kartica izvadi ili zameni, pretraga se odmah zatvara. Aplikacija ne čuva ništa od pretrage: ni kolačiće ni stranice.
+- Na istom ekranu piše šta registar ne pokazuje i gde se to proverava: prekršaji na eUpravi, kazneni poeni kod MUP-a i kazne za parking kod gradskog parking servisa.
+
 ## v2.37.3 (2026-12-08)
 
 - **Instalacija na novom Mac-u radi do kraja.** Instalaciona skripta se tiho prekidala posle koraka „2/3 Instaliram u Applications...“ kada eIsprava nije bila pokrenuta, a to je uvek slučaj pri prvoj instalaciji. Skripta je pokušavala da zatvori aplikaciju i shvatala kao grešku to što aplikacija ne radi. Sada nastavlja dalje. Aplikacija je ista kao u v2.37.2, promenjena je samo instalaciona skripta.

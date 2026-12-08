@@ -151,6 +151,18 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ## Sledeće funkcije
 
+### Provera kazni: urađeno u v2.38.0 (besplatno, odluka 08.12.2026)
+
+Ekran „Provera kazni“ u grupi „Moja lična karta“. Registar neplaćenih kazni Ministarstva pravde (rnk.sipres.sud.rs) se otvara u aplikaciji. Posle PIN-a lične karte aplikacija sama upiše ime, prezime i JMBG, a korisnik upiše odgovor sa slike (captcha, zbir dva broja) i klikne Pretraga.
+
+- PIN je obavezan jer je pretraga za drugu osobu kažnjiva (krivično delo po čl. 146 KZ). Druga kartica u čitaču odmah zatvara pretragu. Bez PIN-a ostaje dugme za otvaranje registra u pregledaču, gde se podaci upisuju ručno.
+- Automatska pretraga bez captcha nije moguća i ne pravi se: registar nema javni API, a zaobilaženje captcha se ne radi.
+- Polja registra (Angular, PrimeNG): `idFIRST_NAME`, `idLAST_NAME`, `idIDENTIFICATION_NUMBER` (id je na omotaču maske, polje je unutra). Ako sud promeni sajt, popraviti `FinesRegister.fillScript` u Fines.swift.
+- Bez kolačića i keša (nonPersistent). Štampa rezultata i uplatnica preko dugmeta aplikacije, jer web view ignoriše window.print().
+- Na istom ekranu: eUprava „Moji podaci, Prekršaji“, kazneni poeni (MUP preko eUprave) i kazne za parking (po tablicama, kod gradskog parking servisa).
+- Otvoreno: da li registar nalazi osobu kada su ime i prezime upisani latinicom ili ćirilicom. Na ekranu postoji izbor pisma; potvrditi na pravoj kartici (PROVERE.md 4.11).
+- Snimci ekrana: `--demo --show-fines` (pre PIN-a) i `--demo --show-fines --show-fines-search` (registar sa upisanim demo podacima).
+
 ### Evidencija članova: urađeno u v2.25.0, dorađeno u v2.26.0 (paket Poslovni)
 
 Za teretane, klubove i biblioteke: posle očitavanja dugme „Unesi korisnika“, aplikacija prepoznaje novog i postojećeg korisnika, beleži dolaske i prikazuje tabelu sa slikama, pretragom, filterima i statistikom. JMBG se ne čuva, korisnik se prepoznaje po njegovom otisku (SHA-256).
