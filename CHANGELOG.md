@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.42.0 (2026-12-08)
+
+- **Virtuelna kartica za testiranje.** Snimak kartice (`--dump`) aplikacija sada može da koristi kao karticu u čitaču: `--virtual-card` uzima najnoviji snimak, `--virtual-card=Zdravstvena` najnoviji snimak te vrste, a `--virtual-card=<putanja>` tačno taj fajl. Radi i bez čitača. Snimci ostaju šifrovani na ovom Mac-u i nigde se ne šalju.
+- `--virtual-compare --virtual-card=<vrsta>` čita pravu karticu i snimak i kaže da li daju iste podatke. Ispisuje samo nazive polja, nikad vrednosti.
+
 ## v2.41.0 (2026-12-08)
 
 - **Nov ekran „Provere“.** Za karticu u čitaču aplikacija proverava javne državne registre i pokazuje odgovor na svom ekranu. Sajt se ne vidi, a podaci sa kartice se upisuju sami.

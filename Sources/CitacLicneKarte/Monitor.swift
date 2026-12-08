@@ -45,6 +45,7 @@ final class CardMonitor: ObservableObject {
     init(demo: Bool = false) {
         if demo { isDemo = true; loadDemo(); return }
         history = HistoryStore.loadToday()
+        if let dump = Self.virtualDump() { insertVirtual(dump); return }
         // KVO callbacks go through the main queue (FIFO), so slot states are handled in the order they happen.
         namesObs = manager?.observe(\.slotNames, options: [.initial, .new]) { [weak self] _, _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.pickReader() } }
@@ -66,6 +67,7 @@ final class CardMonitor: ObservableObject {
 
     /// "Učitaj karticu ponovo": attaches the reader again and reads the card in it.
     func reload() {
+        if let virtual { insertVirtual(virtual); return }
         guard let name = manager?.slotNames.first else { pickReader(); return }
         readerName = name
         manager?.getSlot(withName: name) { [weak self] s in
@@ -208,7 +210,7 @@ final class CardMonitor: ObservableObject {
             Output.print(doc, cyrillic: Script.isCyrillic, instant: true)
         }
         if doc.kind != .medical && doc.kind != .vehicle {
-            refreshCertificateAutoSelect()
+            if virtual == nil { refreshCertificateAutoSelect() }
             // Outside the read: the next card can be read while this one's certificates load
             let id = doc.id
             Task { await self.loadCertificatesAndPIN(for: id) }
@@ -234,7 +236,7 @@ final class CardMonitor: ObservableObject {
                 needCerts = false
             }
         }
-        guard !needCerts, !CommandLine.arguments.contains("--demo") else { return }
+        guard !needCerts, !CommandLine.arguments.contains("--demo"), virtual == nil else { return }
         // The driver gets the card between the app's sessions and needs a few seconds to read it
         for _ in 0..<6 {
             try? await Task.sleep(for: .seconds(5))
@@ -248,8 +250,52 @@ final class CardMonitor: ObservableObject {
         (TKTokenWatcher().tokenIDs).contains { $0.hasPrefix("rs.codeisvibing.citac-licne-karte.token") }
     }
 
+    // MARK: Virtual card (--virtual-card): a saved dump (--dump) in place of the reader, for tests
+
+    /// The dump answering instead of a card; nil when the real reader is used.
+    private var virtual: CardDump?
+
+    /// `--virtual-card` takes the newest dump, `--virtual-card=<path>` that file,
+    /// `--virtual-card=<word>` the newest dump whose name holds the word ("Zdravstvena", "Saobraćajna").
+    nonisolated static func virtualDump() -> CardDump? {
+        guard let arg = CommandLine.arguments.first(where: { $0 == "--virtual-card" || $0.hasPrefix("--virtual-card=") }) else { return nil }
+        let want = arg.contains("=") ? String(arg.split(separator: "=", maxSplits: 1)[1]) : ""
+        let fm = FileManager.default
+        var url: URL?
+        if !want.isEmpty, fm.fileExists(atPath: (want as NSString).expandingTildeInPath) {
+            url = URL(fileURLWithPath: (want as NSString).expandingTildeInPath)
+        } else {
+            let files = (try? fm.contentsOfDirectory(at: Dump.folder, includingPropertiesForKeys: nil)) ?? []
+            url = files.filter { $0.pathExtension == "eisprava-snimak" && (want.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(want)) }
+                .max { $0.lastPathComponent < $1.lastPathComponent }   // names start with the capture time
+        }
+        guard let url, let dump = try? Dump.load(url) else {
+            FileHandle.standardError.write(Data("Virtuelna kartica nije pronađena (\(want.isEmpty ? Dump.folder.path : want)).\n".utf8))
+            return nil
+        }
+        return dump
+    }
+
+    /// Reads the dump like a card that was just inserted.
+    private func insertVirtual(_ dump: CardDump) {
+        virtual = dump
+        readerName = "Virtuelna kartica"
+        state = .reading(.detect)
+        readTask = Task {
+            defer { readTask = nil }
+            do {
+                let doc = try await CardReader(io: DumpCard(dump)).read()
+                finishRead(doc)
+                // For tests: what was read, never the values
+                FileHandle.standardError.write(Data("Virtuelna kartica: \(doc.kind.rawValue), polja \(doc.groups.flatMap(\.fields).count), fotografija \(doc.photo != nil ? "da" : "ne")\n".utf8))
+            }
+            catch { state = .failed(error.localizedDescription) }
+        }
+    }
+
     /// Runs `body` inside an exclusive card session.
     func withCard<T>(_ body: (CardReader) async throws -> T) async throws -> T {
+        if let virtual { return try await body(CardReader(io: DumpCard(virtual))) }
         guard let slot, let card = slot.makeSmartCard() else {
             throw CardError.io("kartica nije u čitaču")
         }

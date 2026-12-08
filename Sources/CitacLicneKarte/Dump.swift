@@ -465,6 +465,29 @@ enum Dump {
         sem.wait()
     }
 
+    /// --virtual-compare [word]: reads the card in the reader and the newest matching dump and says
+    /// whether they give the same document. Prints only labels and counts, never the values.
+    static func compare() {
+        let sem = DispatchSemaphore(value: 0)
+        Task.detached {
+            do {
+                guard let dump = CardMonitor.virtualDump() else { print("ERROR: nema snimka"); exit(1) }
+                let virtual = try await CardReader(io: DumpCard(dump)).read()
+                let (card, atr, _) = try await CardSession.open()
+                defer { card.endSession() }
+                let real = try await CardReader(io: SmartCardIO(card: card, atr: atr)).read()
+                let rf = real.groups.flatMap(\.fields), vf = virtual.groups.flatMap(\.fields)
+                let differ = rf.filter { f in vf.first { $0.label == f.label }?.value != f.value }.map(\.label)
+                    + vf.filter { f in !rf.contains { $0.label == f.label } }.map(\.label)
+                print("vrsta:", real.kind == virtual.kind ? "ista" : "RAZLIČITA", "| polja:", rf.count, "/", vf.count,
+                      "| fotografija:", real.photo == virtual.photo ? "ista" : "RAZLIČITA",
+                      "| razlike:", differ.isEmpty ? "nema" : differ.joined(separator: ", "))
+                exit(differ.isEmpty && real.photo == virtual.photo && real.kind == virtual.kind ? 0 : 2)
+            } catch { print("ERROR:", error.localizedDescription); exit(1) }
+        }
+        sem.wait()
+    }
+
     /// --dump-anon in out: anonymized plain JSON, safe for tests in the repo.
     static func anonymizeFile(_ input: String, _ output: String) {
         do {

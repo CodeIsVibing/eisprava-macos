@@ -151,6 +151,15 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ## Sledeće funkcije
 
+### Virtuelne kartice za testiranje: urađeno u v2.42.0 (odluka korisnika 08.12.2026)
+
+Prave kartice korisnika se snimaju lokalno, da se aplikacija testira i kada kartica nije u čitaču. **Snimci se nikad ne šalju online, ne idu u git i Claude ne čita njihove vrednosti** (ni snimkom ekrana): proverava se samo vrsta, broj polja i da li se poklapaju.
+
+- Snimanje: `/Applications/eIsprava.app/Contents/MacOS/eIsprava --dump` (kartica u čitaču, aplikacija zatvorena). Samo komande za čitanje (A4/B0/B2/C0/CA), PIN se ne šalje. Brz snimak traje oko 6 min. Fajl ide u `~/Documents/eIsprava snimci kartica/` (AES-GCM, chmod 600), ključ u `~/Documents/kredencijali/eIsprava-snimci-kartica-kljuc`. U imenu fajla su vreme i vrsta dokumenta.
+- Korišćenje: `--virtual-card` (najnoviji snimak), `--virtual-card=Lična|Zdravstvena|Saobraćajna|<putanja>`. `CardMonitor` tada ne prati čitač; `withCard` čita snimak, pa rade i sertifikati. Potpis ne radi (privatni ključ ne izlazi sa čipa), PIN brojač nije dostupan. Radi i u debug build-u (ne treba entitlement).
+- Provera snimka: `--virtual-compare --virtual-card=Lična` sa pravom karticom u čitaču (potpisana app). Izlaz: vrsta, broj polja, fotografija, nazivi polja koja se razlikuju.
+- Snimljeno: lična karta korisnika 08.12.2026 (4 aplikacije, 19 fajlova, poklapa se sa karticom: 13/13 polja, ista fotografija). Postoji i stariji snimak lične karte od 06.12.2026. Sledeće: zdravstvena knjižica, saobraćajna, oružni list (kada ih korisnik donese).
+
 ### Provere u javnim registrima: urađeno u v2.41.0 (besplatno, odluka korisnika 08.12.2026: „napravi sve“)
 
 Ekran „Provere“ (`Checks.swift`, ruta `.checks`). Isti obrazac kao provera kazni: zvanična stranica radi skrivena, aplikacija je popuni i pokaže svoj odgovor. Sliku sa tekstom (captcha) prepisuje korisnik; aplikacija je nikad ne rešava (i ne koristi audio dugme biračkog spiska koje izgovara rešenje). Svaka provera je `WebCheck`: URL, skripta za popunjavanje, regex zahteva čiji je odgovor rezultat (`hook`), ili, za sajtove koji odgovaraju novom stranicom, novi redovi teksta posle slanja (`page`).
