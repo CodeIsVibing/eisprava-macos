@@ -52,8 +52,30 @@ final class CardMonitor: ObservableObject {
         // A slot object can stop reporting changes (reader or smart card service restarted) while the
         // reader name stays the same; the app then waits for a card that is already in. Every 2 s the
         // real slot state is compared with the screen and the reader is attached again on a mismatch.
-        watchdog = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+        // Common modes: the check keeps running while a menu or sheet is open
+        let w = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkSlot() }
+        }
+        RunLoop.main.add(w, forMode: .common)
+        watchdog = w
+    }
+
+    /// While a reader is attached, App Nap stays off: behind another window macOS otherwise stretches the
+    /// retry pauses after insertion to many seconds, and the card shows only when the mouse wakes the app.
+    private var noNap: NSObjectProtocol?
+
+    /// "Učitaj karticu ponovo": attaches the reader again and reads the card in it.
+    func reload() {
+        guard let name = manager?.slotNames.first else { pickReader(); return }
+        readerName = name
+        manager?.getSlot(withName: name) { [weak self] s in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.attach(s)
+                    if s?.state == .validCard { self.readNow() }
+                }
+            }
         }
     }
 
@@ -65,6 +87,7 @@ final class CardMonitor: ObservableObject {
 
     private func pickReader() {
         guard let name = manager?.slotNames.first else {
+            if let a = noNap { ProcessInfo.processInfo.endActivity(a); noNap = nil }
             slot = nil; stateObs = nil; readerName = ""
             state = .noReader
             // Something that looks like a card reader is on USB, but macOS lists no reader: report it
@@ -81,6 +104,9 @@ final class CardMonitor: ObservableObject {
             return
         }
         readerName = name
+        if noNap == nil {
+            noNap = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Čeka se kartica u čitaču")
+        }
         manager?.getSlot(withName: name) { [weak self] s in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.attach(s) } }
         }
@@ -293,7 +319,7 @@ final class CardMonitor: ObservableObject {
             FieldGroup(title: "Osiguranik", fields: [
                 Field(label: "Prezime", value: "Јовановић"), Field(label: "Ime", value: "Јелена"),
                 Field(label: "Datum rođenja", value: "15.05.1985."), Field(label: "JMBG", value: "1505985715123"),
-                Field(label: "LBO", value: "12345678901"),
+                Field(label: "LBO", value: "12345678901"), Field(label: "Broj zdravstvene kartice", value: "98765432101"),
             ]),
             FieldGroup(title: "Osiguranje", fields: [Field(label: "Overena do (upisano na kartici)", value: "30.06.2026.")]),
         ])
@@ -315,7 +341,7 @@ final class CardMonitor: ObservableObject {
             ]),
         ])
         history = [idDoc, med, car]
-        current = CommandLine.arguments.contains("--demo-vehicle") ? car : idDoc
+        current = CommandLine.arguments.contains("--demo-vehicle") ? car : CommandLine.arguments.contains("--demo-medical") ? med : idDoc
         state = .read
     }
 }

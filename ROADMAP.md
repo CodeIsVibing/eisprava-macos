@@ -151,6 +151,17 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ## Sledeće funkcije
 
+### Provere u javnim registrima: urađeno u v2.41.0 (besplatno, odluka korisnika 08.12.2026: „napravi sve“)
+
+Ekran „Provere“ (`Checks.swift`, ruta `.checks`). Isti obrazac kao provera kazni: zvanična stranica radi skrivena, aplikacija je popuni i pokaže svoj odgovor. Sliku sa tekstom (captcha) prepisuje korisnik; aplikacija je nikad ne rešava (i ne koristi audio dugme biračkog spiska koje izgovara rešenje). Svaka provera je `WebCheck`: URL, skripta za popunjavanje, regex zahteva čiji je odgovor rezultat (`hook`), ili, za sajtove koji odgovaraju novom stranicom, novi redovi teksta posle slanja (`page`).
+
+- Birački spisak: upit.birackispisak.gov.rs, polja `JMBG`, `Document` (9 cifara, „Broj dokumenta“), `Attempt`, slika `#-xcaptcha-image`. Odgovor je nova stranica; stvarni izgled odgovora još nije viđen, pa aplikacija prikazuje nove redove teksta. Doraditi posle prve prave provere.
+- RFZO overa: na rfzo.rs aplikacija otvori dijalog sajta (`proveraOvere()`), upiše broj kartice i LBO i pritisne dugme; sajt sam šalje `api_overa.php`. Odgovor: `[{overena_do_poslednja, ustanova_naziv}]`, prazan niz kada nema podataka (provereno nulama).
+- RFZO izabrani lekar: `proveraRil()`, JMBG i LBO, `api_ril.php`: `[{imeLekara, prezimeLekara, nazivs, ustanova}]`. Za nepoznate podatke sajt vraća početnu stranicu (HTML). Prikazuju se svi lekari iz odgovora, sajt pokazuje samo prvog.
+- Polisa: UOS „Osnovna pretraga“ (udruzenjeosiguravaca.rs:9595, ASP.NET), datum nezgode = danas, registarska oznaka, slika `InfocenterBasicSearch1_imgCaptcha`. Odgovor je nova stranica; nije viđen (treba saobraćajna).
+- Parking: parking-servis.co.rs/edpk (Vue), polje `input[name=fine]`, XHR `/edpk`: `{fines:[{zone, street, streetNumber, price, paymentDeadline…}]}`. Cloudflare Turnstile prolazi i u skrivenom web view-u (provereno 08.12.2026 sa izmišljenom oznakom). 422 `captcha_failed` vodi korisnika na sajt. Samo Beograd.
+- Za testiranje: `--start-checks` (sam potvrdi karticu i pokrene sve), `--demo --check-sample` (nule umesto podataka), `--show-check-results` (primeri odgovora), `--demo-medical`. `EIS_CHECK_LOG=1` ispisuje poruke stranica na stderr, `EIS_CHECK_SHOW=<id>` prikazuje stranicu te provere. Debug build ne vidi čitač (nema entitlement), za pravu karticu koristiti `dist/eIsprava.app`.
+
 ### Provera kazni: urađeno u v2.38.0 (besplatno, odluka 08.12.2026)
 
 Ekran „Provera kazni“ u grupi „Moja lična karta“. Od v2.40.0 (odluka korisnika 08.12.2026, „skriven sajt“) registar neplaćenih kazni Ministarstva pravde (rnk.sipres.sud.rs) radi u nevidljivom web view-u (`HiddenPage`, 1x1, alpha 0). Korisnik vidi samo nativni ekran: karticu, potvrdu „Ovo je moja lična karta“, sliku sa zbirom (captcha), polje za zbir i rezultat. Korisnik je rekao da ga stranica unutar aplikacije zbunjuje i da ne izgleda automatizovano.
@@ -197,11 +208,10 @@ Sve koriste podatke koje aplikacija već čita sa lične karte. Kasnije, po povr
 ### Preskočeno (ne može da se uradi)
 
 - **Oružni list i dozvola za nošenje oružja:** sadržaj kartice nije javno poznat i nemamo karticu. Plan rada i istraživanje (05.12.2026): [TODO-ORUZNI-LIST.md](TODO-ORUZNI-LIST.md).
-- **Izabrani lekar:** nije zapisan na zdravstvenoj knjižici; vidi se samo uz prijavu na državni zdravstveni portal.
-- **Overa knjižice preko RFZO-a:** RFZO nema javni API; postojeća rešenja koriste nedokumentovani ključ sa njihove stranice.
+- **Izabrani lekar i overa knjižice:** nisu zapisani na kartici. Od v2.41.0 se proveravaju na rfzo.rs preko dijaloga samog sajta (ekran „Provere“), bez ključa u aplikaciji.
 
 - **Saobraćajna dozvola:** urađeno u v2.3.0 (BER format iz Baš Čelika). Proveriti na pravoj saobraćajnoj sa `--probe` čim bude dostupna.
-- **Overa zdravstvene knjižice sa RFZO-a.** Datum overe se ne upisuje na karticu. Baš Čelik ga preuzima sa `rfzo.rs/api_overa.php` uz ključ sa njihove stranice. Za sada aplikacija nudi link ka proveri na rfzo.rs.
+- **Overa zdravstvene knjižice sa RFZO-a:** urađeno u v2.41.0 (ekran „Provere“).
 - **Potpis više dokumenata, Word/ODT/RTF/TXT/HTML u PDF pa potpis, vidljiv pečat potpisa:** urađeno u v2.15.0.
 - **Ugovori iz šablona (vozilo, stvari, zakup stana, zajam, punomoćje) i prijava gosta za eTurista:** urađeno u v2.15.0. Sopstveni Word šabloni firme (oznake `{{ime}}`, `{{jmbg}}`…): urađeno u v2.27.0, jedna osoba po dokumentu; više kartica u jednom šablonu kasnije, po potrebi. Firma kao ugovorna strana: urađeno u v2.21.0.
 - **Elektronsko potpisivanje PDF-a:** urađeno u v2.12.0 (PAdES, potpis preko APDU komandi aplikacije, bez keychain-a). Proveriti na pravoj kartici: nova kartica (SCE 8.0) ima jedan sertifikat; da li ima nonRepudiation vidi se u `--probe`.

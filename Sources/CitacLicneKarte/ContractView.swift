@@ -1152,6 +1152,10 @@ struct ContractView: View {
                     Button(t("Upiši karticu koja je u čitaču")) { withAnimation(anim) { draft.take(d) } }
                         .buttonStyle(SoftButtonStyle()).padding(.top, 4)
                         .help(t("Upisuje osobu sa kartice koja je već u čitaču."))
+                } else {
+                    Button { monitor.reload() } label: { Label(t("Učitaj karticu ponovo"), systemImage: "arrow.clockwise") }
+                        .buttonStyle(SoftButtonStyle()).padding(.top, 4)
+                        .help(t("Kartica je u čitaču, a ne pojavljuje se? Ovo je čita ponovo."))
                 }
             }
         }

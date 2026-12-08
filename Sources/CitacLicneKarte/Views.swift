@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 enum Route: Hashable {
-    case live, firefox, pin, fines, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
+    case live, checks, firefox, pin, fines, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
     case pausal(PausalTab)
     case doc(UUID)
 }
@@ -32,6 +32,8 @@ struct RootView: View {
                     Label { Text(t("Kartica u čitaču")) } icon: { StatusDot(color: monitor.state.color) }
                 }
                 .help(t("Podaci sa kartice koja je u čitaču: pregled, štampa i PDF. Boja tačke pokazuje stanje čitača."))
+                SidebarRow(route: .checks, selection: $monitor.route) { Label(t("Provere"), systemImage: "checklist") }
+                    .help(t("Birački spisak, overa knjižice, izabrani lekar, polisa i parking karte, sa podacima sa kartice."))
                 // Grouped by what a person wants to do, in plain words: own card, documents, work with clients.
                 // Within a group, shortest name first.
                 SidebarGroup("Moja lična karta", routes: [.pin, .fines, .signature, .firefox], selection: monitor.route) {
@@ -162,6 +164,7 @@ struct RootView: View {
                 case .firefox: FirefoxView(status: $firefox)
                 case .pin: PinView().requires(.pin)
                 case .fines: FinesView()
+                case .checks: ChecksView()
                 case .signature: SignatureView()
                 case .verify: VerifyView().requires(.verify)
                 case .sign: SignPDFView().requires(.sign)
@@ -192,6 +195,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("--show-login") { monitor.route = .firefox }  // screenshots
             if CommandLine.arguments.contains("--show-signature") { monitor.route = .signature }
             if CommandLine.arguments.contains("--show-fines") { monitor.route = .fines }
+            if CommandLine.arguments.contains("--show-checks") { monitor.route = .checks }
             if CommandLine.arguments.contains("--show-verify") { monitor.route = .verify }
             if CommandLine.arguments.contains("--show-sign") { monitor.route = .sign }
             if CommandLine.arguments.contains("--show-guest") { monitor.route = .guest }

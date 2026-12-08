@@ -652,6 +652,26 @@ enum SelfTest {
                      == .found(count: 2, courts: ["PS Novi Sad"], cases: [.init(court: "PS Novi Sad", number: "PR 1/25", date: "01.02.2025.")])
                   && FinesRegister.submitScript("1\"2").hasSuffix("})([\"1\\\"2\"][0]);")
                   && FinesRegister.parse(status: 429, body: "") == .tooMany, "fines result parse")
+            // Checks on official sites
+            let hv = WebCheck.parse(.healthValid, status: 200, body: "[{\"overena_do_poslednja\":\"2099-03-31\",\"ustanova_naziv\":\"Beograd\"}]")
+            let hOld = WebCheck.parse(.healthValid, status: 200, body: "[{\"overena_do_poslednja\":\"31.03.2001.\"}]")
+            let docs = WebCheck.parse(.doctor, status: 200, body: "[{\"imeLekara\":\"Ana\",\"prezimeLekara\":\"Ilić\",\"nazivs\":\"Opšta\",\"ustanova\":\"DZ\"},{\"imeLekara\":\"Ivan\",\"prezimeLekara\":\"Ras\"}]")
+            let park = WebCheck.parse(.parking, status: 200, body: "{\"fines\":[{\"zone\":\"Zona 2\",\"street\":\"Krunska\",\"streetNumber\":\"12\",\"price\":\"3400\",\"paymentDeadline\":\"15.12.2026\"}]}")
+            check(hv?.tone == .good && hv?.title == "Knjižica je overena do 31.03.2099." && hv?.rows == ["Filijala: Beograd"]
+                  && hOld?.tone == .bad
+                  && WebCheck.parse(.healthValid, status: 200, body: "[]")?.tone == .note
+                  && docs?.rows == ["Ana Ilić · Opšta · DZ", "Ivan Ras"]
+                  && WebCheck.parse(.doctor, status: 200, body: "<!DOCTYPE html>")?.title == "Izabrani lekar nije pronađen"
+                  && park?.tone == .bad && park?.rows == ["Zona 2, Krunska 12 · 3400 RSD · rok 15.12.2026"]
+                  && WebCheck.parse(.parking, status: 200, body: "{\"fines\":[]}")?.tone == .good
+                  && WebCheck.parse(.parking, status: 422, body: "{\"error\":\"captcha_failed\"}")?.link != nil
+                  && WebCheck.parse(.parking, status: 429, body: "")?.tone == .note, "checks parse")
+            let voter = WebCheck.voter(jmbg: "0101990710006", document: "012345678")
+            check(WebCheck.page(voter, lines: []) == nil && WebCheck.page(voter, lines: ["Погрешан текст са слике"]) == nil
+                  && WebCheck.page(voter, lines: ["Бирач је уписан", "Бирачко место: 12"])?.tone == .good
+                  && WebCheck.page(voter, lines: ["Бирач није пронађен"])?.tone == .note
+                  && WebCheck.plateText("bg 123-ab") == "BG123AB"
+                  && voter.prelude.contains("\"012345678\"") && voter.prelude.contains("\"0101990710006\""), "checks page")
             check(CardReader.padPIN("1234") == [0x31, 0x32, 0x33, 0x34, 0, 0, 0, 0], "pin pad")
             check(!CardReader.validPIN("12a4") && CardReader.validPIN("1234") && !CardReader.validPIN("123456789"), "pin validation")
             check(CardReader.triesLeft([0x63, 0xC2]) == 2, "pin tries")

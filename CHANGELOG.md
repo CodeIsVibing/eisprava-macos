@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.41.0 (2026-12-08)
+
+- **Nov ekran „Provere“.** Za karticu u čitaču aplikacija proverava javne državne registre i pokazuje odgovor na svom ekranu. Sajt se ne vidi, a podaci sa kartice se upisuju sami.
+  - Lična karta: birački spisak (da li ste upisani i gde glasate), uz prečicu do provere kazni.
+  - Zdravstvena knjižica: do kada je overena i ko je izabrani lekar, prema RFZO. Ove dve provere ne traže prepisivanje slike.
+  - Saobraćajna dozvola: polisa autoodgovornosti prema Udruženju osiguravača Srbije i neplaćene dnevne parking karte Parking servisa Beograd.
+- **Podsetnik pre isteka lične karte.** macOS podseća 60 i 14 dana pre isteka.
+- Prečice do stanja poreza na ePorezima i do staža i matičnih podataka na eUpravi.
+- **Kartica se učitava i dok je prozor iza drugih programa.** Dok je čitač priključen, macOS više ne usporava aplikaciju u pozadini. Ranije se kartica na ekranu ugovora pojavljivala tek kada se miš pomeri preko aplikacije. Na ekranu ugovora postoji i dugme „Učitaj karticu ponovo“.
+
 ## v2.40.0 (2026-12-08)
 
 - **Provera kazni na jednom ekranu aplikacije.** Sajt registra se više ne prikazuje. Aplikacija ga otvara u pozadini, sama upiše ime, prezime i JMBG sa kartice i pokaže samo sliku sa dva broja. Korisnik označi „Ovo je moja lična karta“, upiše zbir i pritisne Enter. Odgovor stiže kao velika zelena ili crvena kartica, sa spiskom predmeta, sudom i datumom kada kazne postoje.

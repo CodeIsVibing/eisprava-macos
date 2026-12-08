@@ -234,7 +234,7 @@ final class FinesSession: NSObject, ObservableObject, WKNavigationDelegate, WKUI
 }
 
 /// The page stays in the window (a web view outside one can be paused), invisible and out of reach.
-private struct HiddenPage: NSViewRepresentable {
+struct HiddenPage: NSViewRepresentable {
     let web: WKWebView
     func makeNSView(context: Context) -> NSView {
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1))

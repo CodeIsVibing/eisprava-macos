@@ -164,3 +164,11 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 6. Kliknite „Proveri ponovo“. Treba da se pojavi nova slika.
 - [ ] 7. Izvadite karticu. Provera treba odmah da se zatvori.
 - [ ] 8. Ako postoji kazna: proverite sud, broj predmeta i datum, pa kliknite „Uplatnice na sajtu registra“.
+### 4.12 Provere u javnim registrima
+- [ ] 1. Lična karta u čitaču, otvorite „Provere“. Označite „Ovo je moja kartica“ i kliknite „Proveri“ kod biračkog spiska. Prepišite tekst sa slike i pritisnite Enter. Zapišite šta aplikacija pokaže i uporedite sa sajtom upit.birackispisak.gov.rs.
+- [ ] 2. Upišite namerno pogrešan tekst: treba da ostane pitanje sa novom slikom i porukom.
+- [ ] 3. „Podseti me“ kod isteka lične karte: pojavi se zvonce, a u System Settings › Notifications je eIsprava uključena.
+- [ ] 4. Zdravstvena knjižica: „Proveri“ kod overe i kod izabranog lekara. Bez slike, odgovor stiže sam. Uporedite datum overe sa rfzo.rs.
+- [ ] 5. Saobraćajna dozvola: polisa (prepisati sliku) i dnevne parking karte (bez slike). Uporedite sa sajtovima UOS i Parking servisa.
+- [ ] 6. Ekran ugovora: otvorite šablon, sakrijte eIsprava iza drugog programa i ubacite karticu. Kartica treba da se upiše bez pomeranja miša. Probajte i dugme „Učitaj karticu ponovo“.
+
