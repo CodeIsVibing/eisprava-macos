@@ -2,6 +2,34 @@
 
 Spisak onoga što aplikacija ne može da proveri sama: probe sa pravim nalozima, pitanja za knjigovođu i pitanja za Raiffeisen banku. Kada nešto završite, štiklirajte i upišite rezultat ispod stavke.
 
+## Redosled rada (od 09.12.2026)
+
+Idemo odozgo nadole. Posle svakog koraka štikliramo ga ovde i upisujemo rezultat kod same provere niže u fajlu. „Ti“ znači korisnik, „ja“ znači Claude.
+
+**Već urađeno (Claude sam, 09.12.2026)**
+- [x] 4.3 Moja licenca, pogrešan ključ: poruka „Ključ ne postoji. Proverite da li je prepisan tačno.“
+- [x] 4.7 Kurs NBS: izvor koji aplikacija koristi daje isti kurs kao zvanična lista NBS, na 4 decimale.
+- [x] 4.2 Sadržaj QR kodova proveren NBS validatorom. Pronađena i ispravljena greška za model 97 (v2.43.1, instalirana na ovom Mac-u).
+
+**Faza A: bez PIN-a, može odmah**
+- [ ] A0. Objava v2.43.1 kupcima: ti daješ dozvolu za push i release, ja objavljujem.
+- [ ] A1. Obaveštenja (4.8): ti uključiš dozvolu za eIspravu, ja pokrećem probno obaveštenje.
+- [ ] A2. Probni ključ Sve (4.4): ja izdajem ključ i proveravam mejl u Gmail-u, ti uneseš ključ i otvoriš Fakture i Obrasce.
+- [ ] A3. Moja licenca sa pravim ključem (4.3): ti upišeš probni ključ iz A2 na stranici, ja upoređujem paket, datum i Mac. Posle toga ja vraćam tvoj pravi ključ.
+- [ ] A4. Poresko rešenje (4.9): ti upišeš podatke sa rešenja. Mora pre A5, jer su bez rešenja uplatnice prazne.
+- [ ] A5. QR u aplikaciji banke (4.2): ti skeniraš porez, doprinose i fakturu, bez potvrde plaćanja.
+- [ ] A6. Kurs u aplikaciji (4.7, koraci 1, 2 i 4): ti otvoriš novu fakturu u evrima i upišeš kurs koji se pojavi. Ja ga upoređujem.
+- [ ] A7. Mejl sa prilogom (4.6): ti pošalješ fakturu iz eIsprave, ja proveravam u Gmail-u da su stigla oba PDF-a.
+- [ ] A8. Saobraćajna i zdravstvena (4.10): ti ubacuješ kartice i upisuješ šta nedostaje.
+- [ ] A9. Kazne i registri (4.11, 4.12): ti prepisuješ slike, ja pratim rezultat i greške.
+- [ ] A10. Knjigovođa i banka (2, 3): ja pišem mejlove sa pitanjima, ti ih šalješ. Odgovore upisujemo ispod pitanja.
+
+**Faza B: posle MUP-a, tek kada eIsprava pokaže 3 pokušaja PIN-a**
+- [ ] B1. Prijava u tri pregledača i na četiri portala (4.1).
+- [ ] B2. Registracija na eid.gov.rs karticom i aktivacija ConsentID-a na telefonu.
+- [ ] B3. Potpis PDF-a i provera u Adobe Reader-u (4.5).
+- [ ] B4. eFaktura na demo okruženju (1).
+
 ## 1. eFaktura (SEF) na demo okruženju
 
 Demo okruženje je odvojeno od pravog. Fakture u njemu nemaju pravno dejstvo, pa se tu sme probati sve, i greške.
@@ -92,6 +120,8 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 10. Posle probe pogledajte broj pokušaja PIN-a. Treba opet da piše 3.
 
 ### 4.2 QR kod u aplikaciji banke
+
+**Rezultat 09.12.2026 (Claude):** QR nizovi iz aplikacije poslati NBS validatoru (nbs.rs/QRcode), sa izmišljenim podacima. Faktura (šifra 221, model 00) i avans: ispravni. Porez (šifra 253, model 97): NBS je odbijao poziv na broj sa crticama i poziv sa pogrešnim kontrolnim brojem. Ispravljeno u v2.43.1: za model 97 QR nosi samo cifre, a za pogrešan kontrolni broj aplikacija ne pravi QR i piše zašto. Ostaje skeniranje u aplikaciji banke.
 - [ ] 1. U eIspravi otvorite Paušal, pa Porezi. Kod tekućeg meseca kliknite „Uplatnice“.
 - [ ] 2. Na telefonu otvorite aplikaciju banke i izaberite plaćanje skeniranjem QR koda (IPS skeniraj).
 - [ ] 3. Skenirajte QR kod sa ekrana, za porez.
@@ -102,10 +132,12 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 8. Ako aplikacija banke javi grešku, upišite njen tekst i za koji QR kod.
 
 ### 4.3 Stranica „Moja licenca“
+
+**Rezultat 09.12.2026 (Claude):** stranica radi. Pogrešan, prazan i skraćen ključ vraćaju „Ključ ne postoji. Proverite da li je prepisan tačno.“, i za pregled i za oslobađanje Mac-a. Ostaje korak 3 sa pravim ključem.
 - [ ] 1. Otvorite https://citac-licne-karte-kontakt.akl-okidac.workers.dev/licenca
 - [ ] 2. Upišite postojeći licencni ključ.
 - [ ] 3. Proverite: tačan paket, datum isteka i Mac na kom je ključ aktivan.
-- [ ] 4. Upišite pogrešan ključ: stranica treba da kaže da ključ ne postoji.
+- [x] 4. Upišite pogrešan ključ: stranica treba da kaže da ključ ne postoji.
 
 ### 4.4 Probni ključ za paket Sve
 - [ ] 1. Javite mi da izdam probni ključ za paket Sve sa slanjem mejla na vašu adresu.
@@ -133,9 +165,11 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 5. Proverite u prijemu: PDF fakture i prilog, oba se otvaraju.
 
 ### 4.7 Kurs NBS
+
+**Rezultat 09.12.2026 (Claude):** izvor kursa koji aplikacija koristi (kurs.resenje.org) daje isto što i zvanična lista NBS, na 4 decimale. EUR 09.12.2026: 117,6460. EUR 14.11.2026 (subota, važi lista od petka): 117,6203. USD 09.12.2026: 108,1902. Ekran fakture nije otvaran; to je korak A6.
 - [ ] 1. Paušal, Fakture, nova faktura, valuta EUR.
 - [ ] 2. Sačekajte da se kurs popuni sam.
-- [ ] 3. Na https://nbs.rs otvorite kursnu listu za isti dan i uporedite srednji kurs za EUR.
+- [x] 3. Na https://nbs.rs otvorite kursnu listu za isti dan i uporedite srednji kurs za EUR.
 - [ ] 4. Promenite datum prometa na neki dan iz prošlog meseca i kliknite dugme „Srednji kurs NBS“ pored kursa. Uporedite sa kursnom listom NBS za taj dan.
 - [ ] 5. Nacrt fakture obrišite.
 
