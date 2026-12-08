@@ -156,12 +156,11 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 3. Ako neko polje nedostaje ili je pogrešno, uslikajte ekran (podatke prekrijte pre slanja).
 
 ### 4.11 Provera kazni
-- [ ] 1. Ubacite svoju ličnu kartu i otvorite „Provera kazni“ (grupa „Moja lična karta“).
-- [ ] 2. Upišite PIN i kliknite „Potvrdi i otvori registar“. Proverite: registar se otvori, a ime, prezime i JMBG su već upisani.
-- [ ] 3. Upišite odgovor sa slike i kliknite Pretraga. Zapišite šta registar odgovori.
-- [ ] 4. Prebacite pismo na „Ćirilica“, upišite novi odgovor sa slike i ponovo kliknite Pretraga. Zapišite da li je odgovor isti. Tako znamo koje pismo registar traži.
-- [ ] 5. Ako registar pokaže kaznu: kliknite dugme za štampu u aplikaciji i proverite da li se uplatnica štampa cela.
-- [ ] 6. Izvadite karticu. Pretraga treba odmah da se zatvori.
-- [ ] 7. Posle pretrage iznad registra treba da piše rezultat (zelena traka „nema neplaćenih kazni“ ili crvena sa brojem stavki). Uporedite sa tabelom registra.
-- [ ] 8. Upišite namerno pogrešan zbir: traka treba da kaže da zbir nije tačan.
-- [ ] 9. Bez PIN-a: „Ne znam PIN“, označite potvrdu, „Otvori registar bez PIN-a“. Podaci treba da se upišu sami.
+- [ ] 1. Ubacite svoju ličnu kartu i otvorite „Provera kazni“ (grupa „Moja lična karta“). Proverite: vidi se kartica sa imenom i JMBG-om sa samo poslednje 4 cifre. Sajt registra se ne vidi.
+- [ ] 2. Označite „Ovo je moja lična karta“. Za nekoliko sekundi treba da se pojavi slika sa dva broja i polje „Zbir“.
+- [ ] 3. Upišite zbir i pritisnite Enter. Treba da se pojavi zelena kartica „Nemate neplaćenih kazni“ ili crvena sa brojem kazni i spiskom predmeta.
+- [ ] 4. Kliknite dugme za novu sliku pored slike. Slika treba da se promeni.
+- [ ] 5. Upišite namerno pogrešan zbir. Treba da ostane pitanje sa novom slikom i porukom da zbir nije tačan.
+- [ ] 6. Kliknite „Proveri ponovo“. Treba da se pojavi nova slika.
+- [ ] 7. Izvadite karticu. Provera treba odmah da se zatvori.
+- [ ] 8. Ako postoji kazna: proverite sud, broj predmeta i datum, pa kliknite „Uplatnice na sajtu registra“.

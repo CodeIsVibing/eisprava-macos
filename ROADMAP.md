@@ -153,15 +153,18 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ### Provera kazni: urađeno u v2.38.0 (besplatno, odluka 08.12.2026)
 
-Ekran „Provera kazni“ u grupi „Moja lična karta“. Registar neplaćenih kazni Ministarstva pravde (rnk.sipres.sud.rs) se otvara u aplikaciji. Posle PIN-a lične karte aplikacija sama upiše ime, prezime i JMBG, a korisnik upiše odgovor sa slike (captcha, zbir dva broja) i klikne Pretraga.
+Ekran „Provera kazni“ u grupi „Moja lična karta“. Od v2.40.0 (odluka korisnika 08.12.2026, „skriven sajt“) registar neplaćenih kazni Ministarstva pravde (rnk.sipres.sud.rs) radi u nevidljivom web view-u (`HiddenPage`, 1x1, alpha 0). Korisnik vidi samo nativni ekran: karticu, potvrdu „Ovo je moja lična karta“, sliku sa zbirom (captcha), polje za zbir i rezultat. Korisnik je rekao da ga stranica unutar aplikacije zbunjuje i da ne izgleda automatizovano.
 
-- PIN je obavezan jer je pretraga za drugu osobu kažnjiva (krivično delo po čl. 146 KZ). Druga kartica u čitaču odmah zatvara pretragu. Bez PIN-a ostaje dugme za otvaranje registra u pregledaču, gde se podaci upisuju ručno.
+- Tok: `bridgeScript` (document start) šalje aplikaciji sliku captcha (canvas toDataURL, svaki put kada se `src` promeni) i odgovor XHR-a `RNKSearch`; `fillScript` (document end) upiše ime, prezime i JMBG; `submitScript` upiše zbir i klikne Pretraga. Rezultat parsira `FinesRegister.parse`.
+- `dataOrders` daje predmete: `COURT_NAME`, `CASE_NUMBER`, `EVENT_NAME`, `DATE_CREATED`.
+- PIN se ne traži od v2.40.0. Umesto njega korisnik potvrđuje da je kartica njegova; pretraga za drugu osobu je kažnjiva (čl. 146 KZ). Druga kartica u čitaču odmah prekida pretragu.
+- Demo za snimke ekrana: `--demo --show-fines --show-fines-result=question|clean|found`.
 - Automatska pretraga bez captcha nije moguća i ne pravi se: registar nema javni API, a zaobilaženje captcha se ne radi.
 - Polja registra (Angular, PrimeNG): `idFIRST_NAME`, `idLAST_NAME`, `idIDENTIFICATION_NUMBER` (id je na omotaču maske, polje je unutra). Ako sud promeni sajt, popraviti `FinesRegister.fillScript` u Fines.swift.
-- Bez kolačića i keša (nonPersistent). Štampa rezultata i uplatnica preko dugmeta aplikacije, jer web view ignoriše window.print().
+- Bez kolačića i keša (nonPersistent). Uplatnice se otvaraju na sajtu registra u pregledaču.
 - Na istom ekranu (v2.38.1): eUprava usluge MUP-a „Pregled saobraćajnih prekršaja“ (`/usluge/01038?isNew=True`, sa kaznenim poenima) i „Izjašnjenje o upravljanju vozilom“ (`/usluge/01019?isNew=True`), pravilo o pola kazne u 8 dana (čl. 173 ZOP) i kazne za parking. Bez `?isNew=True` eUprava javlja da stranica ne postoji.
-- Otvoreno: da li registar nalazi osobu kada su ime i prezime upisani latinicom ili ćirilicom. Na ekranu postoji izbor pisma; potvrditi na pravoj kartici (PROVERE.md 4.11).
-- v2.39.0: rezultat pretrage aplikacija čita iz odgovora registra (XHR na `api/Administration/RNKSearch`, skripta `captureScript`): `"Disallowed"` znači pogrešan zbir, `data` su neplaćene stavke (`COURT_CASE_ADDED_NAME` je sud), 429 znači previše pretraga. Pravi odgovor sa stavkama još nije viđen; proveriti na kartici sa kaznom.
+- Latinica i ćirilica daju isti odgovor registra (provereno na pravoj kartici 08.12.2026), pa se imena šalju kako pišu na kartici i izbor pisma je uklonjen.
+- v2.39.0: rezultat pretrage aplikacija čita iz odgovora registra (XHR na `api/Administration/RNKSearch`, skripta `bridgeScript`): `"Disallowed"` znači pogrešan zbir, `data` su neplaćene stavke (`COURT_CASE_ADDED_NAME` je sud), 429 znači previše pretraga. Pravi odgovor sa stavkama još nije viđen; proveriti na kartici sa kaznom.
 - v2.39.0: put bez PIN-a („Ne znam PIN“) uz potvrdu korisnika da je kartica njegova (odluka korisnika 08.12.2026).
 - Potpuno automatska pretraga (aplikacija sama rešava zbir sa slike) se ne pravi: to je zaobilaženje zaštite registra od automatskih upita.
 - Snimci ekrana: `--demo --show-fines` (pre PIN-a) i `--demo --show-fines --show-fines-search` (registar sa upisanim demo podacima).

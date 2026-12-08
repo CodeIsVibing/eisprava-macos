@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.40.0 (2026-12-08)
+
+- **Provera kazni na jednom ekranu aplikacije.** Sajt registra se više ne prikazuje. Aplikacija ga otvara u pozadini, sama upiše ime, prezime i JMBG sa kartice i pokaže samo sliku sa dva broja. Korisnik označi „Ovo je moja lična karta“, upiše zbir i pritisne Enter. Odgovor stiže kao velika zelena ili crvena kartica, sa spiskom predmeta, sudom i datumom kada kazne postoje.
+- PIN više nije potreban. Izbor pisma i dugme za štampu su uklonjeni. Uplatnice se otvaraju na sajtu registra jednim dugmetom.
+- Pogrešan zbir ostaje na istom pitanju sa novom slikom i porukom. Nova slika se dobija dugmetom pored slike.
+
 ## v2.39.0 (2026-12-08)
 
 - **Rezultat provere kazni piše aplikacija.** Posle pretrage iznad registra stoji jasan odgovor: da nema neplaćenih kazni, ili koliko stavki postoji i kod kog suda. Kada zbir sa slike nije tačan ili ima previše pretraga, i to piše. Dovoljno je upisati zbir sa slike i pritisnuti Enter.
