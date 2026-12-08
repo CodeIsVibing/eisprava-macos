@@ -269,8 +269,13 @@ extension WebCheck {
                                rows: branch.isEmpty ? [] : ["Filijala: \(branch)"])
         case .doctor:
             guard (200..<300).contains(status) else { return failed(status) }
-            // Unknown JMBG and LBO: the site answers with its home page instead of a list
-            let rows = obj as? [[String: Any]] ?? []
+            // 08.12.2026: api_ril.php answers with the RFZO home page instead of a list, for real data too,
+            // and the site's own dialog then stays open. The check does not work on rfzo.rs itself.
+            guard let rows = obj as? [[String: Any]] else {
+                return CheckResult(tone: .note, title: "RFZO trenutno ne daje ovaj podatak",
+                                   text: "Provera izabranog lekara ne radi ni na sajtu RFZO: umesto podataka sajt vraća svoju početnu stranicu. Izabranog lekara možete videti preko RFZO usluga na eUpravi ili u domu zdravlja.",
+                                   link: "https://euprava.gov.rs/institucije/16")
+            }
             let doctors = rows.compactMap { r -> String? in
                 let name = [text(r, "imeLekara"), text(r, "prezimeLekara")].filter { !$0.isEmpty }.joined(separator: " ")
                 guard !name.isEmpty else { return nil }
@@ -407,7 +412,11 @@ final class CheckSession: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     }
 
     fileprivate func receive(_ d: [String: Any]) {
-        if ProcessInfo.processInfo.environment["EIS_CHECK_LOG"] != nil, d["type"] as? String != "captcha" { FileHandle.standardError.write(Data("check \(check.id) \(String(describing: d).prefix(400))\n".utf8)) }
+        if ProcessInfo.processInfo.environment["EIS_CHECK_LOG"] != nil, d["type"] as? String != "captcha" {
+            // Shape only (type, status, length, first character), never the values
+            let body = d["body"] as? String ?? ""
+            FileHandle.standardError.write(Data("check \(check.id) \(d["type"] ?? "") status=\(d["status"] ?? "-") len=\(body.count) first=\(body.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1))\n".utf8))
+        }
         switch d["type"] as? String {
         case "ready":
             if check.question == nil, step == .connecting { submit("") }
@@ -500,6 +509,7 @@ struct ChecksView: View {
                 } else {
                     note("Ubacite ličnu kartu, zdravstvenu knjižicu ili saobraćajnu dozvolu.")
                 }
+                SavedReminders()
             }
             .padding(28).frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
             .animation(.easeOut(duration: 0.25), value: own)
@@ -595,7 +605,7 @@ struct ChecksView: View {
     @ViewBuilder private func extras(_ card: CardDocument) -> some View {
         switch card.kind {
         case .id:
-            ExpiryReminderRow(doc: card)
+            CardReminderRow(doc: card)
             Panel {
                 VStack(alignment: .leading, spacing: 10) {
                     header("person.badge.key", "Porez, staž i drugi lični podaci",
@@ -608,6 +618,8 @@ struct ChecksView: View {
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
             }
+        case .medical:
+            CardReminderRow(doc: card)
         case .vehicle:
             Panel {
                 VStack(alignment: .leading, spacing: 10) {
@@ -757,77 +769,171 @@ private struct CheckPanel: View {
     }
 }
 
-// MARK: - ID card expiry reminder
+// MARK: - Card expiry reminders
 
-/// macOS reminds 60 and 14 days before the ID card expires (a new card takes a few weeks), also with the app closed.
-struct ExpiryReminderRow: View {
+/// Reminders before a card expires (ID card, health card), kept by macOS also with the app closed.
+/// The list stays in UserDefaults so the Checks screen can show and remove them without the card.
+@MainActor
+final class CardReminders: ObservableObject {
+    static let shared = CardReminders()
+    struct Entry: Codable, Identifiable, Equatable {
+        var id: String
+        var label: String
+        var kind: String       // DocumentKind raw value
+        var until: Date
+        var days: [Int]
+    }
+    private static let key = "cardReminders"
+    @Published private(set) var entries: [Entry]
+
+    private init() {
+        entries = (UserDefaults.standard.data(forKey: Self.key)).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+        if CommandLine.arguments.contains("--demo") {   // screenshots: invented, never stored
+            let f = DateFormatter(); f.dateFormat = "dd.MM.yyyy"
+            entries = [Entry(id: "demo-med", label: "Јелена Јовановић", kind: DocumentKind.medical.rawValue, until: f.date(from: "31.12.2027")!, days: [30, 7]),
+                       Entry(id: "demo-id", label: "Петар Петровић", kind: DocumentKind.id.rawValue, until: f.date(from: "01.01.2030")!, days: [60, 14])]
+        }
+    }
+
+    static func days(_ kind: DocumentKind) -> [Int] { kind == .id ? [60, 14] : [30, 7] }
+    /// The ID card scheme of v2.41.0 is kept, so reminders set then are found again.
+    static func id(_ d: CardDocument) -> String { "\(d.kind == .id ? "id" : "card")-expiry-\(d.personalNumber.suffix(4))-\(d.expiry)" }
+    func entry(_ d: CardDocument) -> Entry? { entries.first { $0.id == Self.id(d) } }
+
+    private func store() {
+        entries.sort { $0.until < $1.until }
+        UserDefaults.standard.set(try? JSONEncoder().encode(entries), forKey: Self.key)
+    }
+
+    /// Schedules the notifications. Returns a message when macOS refuses or nothing is left to remind.
+    func add(_ d: CardDocument) async -> String? {
+        guard let until = WebCheck.date(d.expiry) else { return "Datum isteka na kartici nije čitljiv." }
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
+            return "Obaveštenja su isključena. Uključite ih u System Settings › Notifications › eIsprava."
+        }
+        let days = Self.days(d.kind), id = Self.id(d)
+        let shown = d.expiry.hasSuffix(".") ? d.expiry : d.expiry + "."
+        var added = 0
+        for n in days {
+            guard let day = Calendar.current.date(byAdding: .day, value: -n, to: until), day > Date() else { continue }
+            var when = Calendar.current.dateComponents([.year, .month, .day], from: day)
+            when.hour = 10
+            let c = UNMutableNotificationContent()
+            c.title = t("\(d.kind.rawValue) ističe za \(n) dana")
+            c.body = t(d.kind == .id ? "\(d.fullName): lična karta važi do \(shown) Zakažite novu na eUpravi ili u policijskoj upravi."
+                                     : "\(d.fullName): kartica važi do \(shown) Novu izdaje filijala RFZO.")
+            c.sound = .default
+            try? await center.add(UNNotificationRequest(identifier: "\(id)-\(n)", content: c, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
+            added += 1
+        }
+        if added == 0 { return "Kartica ističe za manje od \(days.last ?? 7) dana. Zamenite je što pre." }
+        entries.removeAll { $0.id == id }
+        entries.append(Entry(id: id, label: d.fullName, kind: d.kind.rawValue, until: until, days: days))
+        store()
+        return nil
+    }
+
+    func remove(_ e: Entry) {
+        if Bundle.main.bundleIdentifier != nil {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: e.days.map { "\(e.id)-\($0)" })
+        }
+        entries.removeAll { $0.id == e.id }
+        store()
+    }
+
+    /// A reminder set in v2.41.0 (notifications only) joins the list when its card is read.
+    func adopt(_ d: CardDocument) async {
+        guard Bundle.main.bundleIdentifier != nil, entry(d) == nil, let until = WebCheck.date(d.expiry) else { return }
+        let id = Self.id(d), days = Self.days(d.kind)
+        let pending = Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier))
+        guard days.contains(where: { pending.contains("\(id)-\($0)") }) else { return }
+        entries.append(Entry(id: id, label: d.fullName, kind: d.kind.rawValue, until: until, days: days))
+        store()
+    }
+}
+
+/// On the Checks screen for an ID or health card: turn the reminder on.
+struct CardReminderRow: View {
     let doc: CardDocument
+    @ObservedObject private var store = CardReminders.shared
     @ObservedObject private var license = License.shared
-    @State private var on = false
     @State private var message: String?
 
-    static let days = [60, 14]
-    private var expiry: Date? { WebCheck.date(doc.expiry) }
-    /// "31.07.2035." with exactly one period at the end, so it can close a sentence.
-    private var until: String { doc.expiry.hasSuffix(".") ? doc.expiry : doc.expiry + "." }
-    private func id(_ days: Int) -> String { "id-expiry-\(doc.personalNumber.suffix(4))-\(doc.expiry)-\(days)" }
+    private var shown: String { doc.expiry.hasSuffix(".") ? doc.expiry : doc.expiry + "." }
+    private var days: [Int] { CardReminders.days(doc.kind) }
 
     var body: some View {
         Panel {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "calendar.badge.clock").font(.title3).foregroundStyle(Color.brand).frame(width: 24)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(t("Podsetnik pre isteka lične karte")).fontWeight(.medium)
-                            Text(t(on ? "Uključen: 60 i 14 dana pre \(until)" : "Lična karta važi do \(until) macOS vas podseća 60 i 14 dana ranije."))
-                                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            if let message { Text(t(message)).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true) }
-                        }
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "calendar.badge.clock").font(.title3).foregroundStyle(Color.brand).frame(width: 24)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(t("Podsetnik pre isteka kartice")).fontWeight(.medium)
+                        Text(t(store.entry(doc) != nil ? "Uključen: \(days[0]) i \(days[1]) dana pre \(shown)"
+                                                       : "Kartica važi do \(shown) macOS vas podseća \(days[0]) i \(days[1]) dana ranije."))
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if let message { Text(t(message)).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true) }
                     }
                 }
                 Spacer(minLength: 8)
                 if !license.allows(.reminder) {
                     Label(t("Paket Lični"), systemImage: "lock").font(.callout).foregroundStyle(.secondary)
-                } else if on {
+                } else if store.entry(doc) != nil {
                     Image(systemName: "bell.fill").foregroundStyle(.green).padding(.top, 2)
-                } else if expiry != nil {
-                    Button(t("Podseti me")) { Task { await set() } }.buttonStyle(SoftButtonStyle())
+                } else if WebCheck.date(doc.expiry) != nil {
+                    Button(t("Podseti me")) { Task { message = Bundle.main.bundleIdentifier == nil ? nil : await store.add(doc) } }
+                        .buttonStyle(SoftButtonStyle())
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
         }
-        .task(id: doc.expiry) { await load() }
+        .task(id: doc.expiry) { await store.adopt(doc) }
+    }
+}
+
+/// Every saved reminder (cards and vehicle registrations), also without a card in the reader.
+struct SavedReminders: View {
+    @ObservedObject private var cards = CardReminders.shared
+    @ObservedObject private var registrations = RegistrationReminders.shared
+
+    private struct Row: Identifiable { let id: String; let symbol: String; let title: String; let until: Date; let remove: () -> Void }
+
+    @MainActor private var rows: [Row] {
+        cards.entries.map { e in
+            Row(id: e.id, symbol: e.kind == DocumentKind.id.rawValue ? "person.text.rectangle" : "cross.case",
+                title: "\(e.kind): \(e.label)", until: e.until) { CardReminders.shared.remove(e) }
+        } + registrations.dates.sorted { $0.value < $1.value }.map { id, d in
+            Row(id: "reg-" + id, symbol: "car", title: "Registracija: \(registrations.label(id) ?? id)", until: d) {
+                Task { _ = await RegistrationReminders.shared.set(id, until: nil, label: "") }
+            }
+        }
     }
 
-    private var canNotify: Bool { Bundle.main.bundleIdentifier != nil }
-
-    private func load() async {
-        guard canNotify else { return }
-        let ids = Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier))
-        on = Self.days.contains { ids.contains(id($0)) }
-    }
-
-    private func set() async {
-        guard canNotify, let expiry else { return }
-        let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
-            message = "Obaveštenja su isključena. Uključite ih u System Settings › Notifications › eIsprava."
-            return
+    var body: some View {
+        let list = rows
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(t("Sačuvani podsetnici")).font(.headline)
+                Panel {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, r in
+                        if i > 0 { Divider().padding(.leading, 48) }
+                        HStack(spacing: 12) {
+                            Image(systemName: r.symbol).foregroundStyle(.secondary).frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t(r.title)).lineLimit(1)
+                                let n = RegistrationReminders.daysLeft(r.until)
+                                Text(t(n < 0 ? "Isteklo \(ContractText.date(r.until))" : "Ističe \(ContractText.date(r.until)), za \(n) dana"))
+                                    .font(.callout).foregroundStyle(n <= 30 ? .orange : .secondary)
+                            }
+                            Spacer(minLength: 8)
+                            Button(t("Ukloni"), action: r.remove).buttonStyle(.link)
+                                .help(t("Briše podsetnik i zakazana obaveštenja."))
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                    }
+                }
+            }
         }
-        var added = 0
-        for days in Self.days {
-            guard let day = Calendar.current.date(byAdding: .day, value: -days, to: expiry), day > Date() else { continue }
-            var when = Calendar.current.dateComponents([.year, .month, .day], from: day)
-            when.hour = 10
-            let c = UNMutableNotificationContent()
-            c.title = t("Lična karta ističe za \(days) dana")
-            c.body = t("\(doc.fullName): lična karta važi do \(until) Zakažite novu na eUpravi ili u policijskoj upravi.")
-            c.sound = .default
-            try? await center.add(UNNotificationRequest(identifier: id(days), content: c, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
-            added += 1
-        }
-        if added == 0 { message = "Lična karta ističe za manje od 14 dana. Zakažite novu što pre." }
-        await load()
     }
 }

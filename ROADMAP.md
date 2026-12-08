@@ -151,6 +151,15 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ## Sledeće funkcije
 
+### Podsetnici pre isteka: urađeno u v2.43.0
+
+`CardReminders` (Checks.swift, UserDefaults `cardReminders`): lična karta 60 i 14 dana, zdravstvena 30 i 7 dana pre isteka kartice; id obaveštenja `id-expiry-…` / `card-expiry-…` + broj dana (šema lične karte iz v2.41.0 zadržana, `adopt` ih uvodi u spisak). Registracije vozila ostaju u `RegistrationReminders`, uz nazive (`registrationUntilLabels`) od v2.43.0. `SavedReminders` na dnu ekrana „Provere“ prikazuje sve i uklanja ih.
+
+### TODO: snimiti saobraćajnu i oružni list kao virtuelne kartice
+
+- [ ] **Saobraćajna dozvola:** kada je korisnik ubaci, odmah `eIsprava --dump`, pa `--virtual-compare --virtual-card=Saobraćajna` (podsetiti korisnika; odluka 08.12.2026). Zatim na virtuelnoj saobraćajnoj proveriti polisu (UOS) i parking.
+- [ ] **Oružni list:** isto, kada ga donese; aplikacija ga još ne čita (TODO-ORUZNI-LIST.md), snimak služi za razvoj.
+
 ### Virtuelne kartice za testiranje: urađeno u v2.42.0 (odluka korisnika 08.12.2026)
 
 Prave kartice korisnika se snimaju lokalno, da se aplikacija testira i kada kartica nije u čitaču. **Snimci se nikad ne šalju online, ne idu u git i Claude ne čita njihove vrednosti** (ni snimkom ekrana): proverava se samo vrsta, broj polja i da li se poklapaju.
@@ -166,7 +175,7 @@ Ekran „Provere“ (`Checks.swift`, ruta `.checks`). Isti obrazac kao provera k
 
 - Birački spisak: upit.birackispisak.gov.rs, polja `JMBG`, `Document` (9 cifara, „Broj dokumenta“), `Attempt`, slika `#-xcaptcha-image`. Odgovor je nova stranica; stvarni izgled odgovora još nije viđen, pa aplikacija prikazuje nove redove teksta. Doraditi posle prve prave provere.
 - RFZO overa: na rfzo.rs aplikacija otvori dijalog sajta (`proveraOvere()`), upiše broj kartice i LBO i pritisne dugme; sajt sam šalje `api_overa.php`. Odgovor: `[{overena_do_poslednja, ustanova_naziv}]`, prazan niz kada nema podataka (provereno nulama).
-- RFZO izabrani lekar: `proveraRil()`, JMBG i LBO, `api_ril.php`: `[{imeLekara, prezimeLekara, nazivs, ustanova}]`. Za nepoznate podatke sajt vraća početnu stranicu (HTML). Prikazuju se svi lekari iz odgovora, sajt pokazuje samo prvog.
+- RFZO izabrani lekar: `proveraRil()`, JMBG i LBO, `api_ril.php`: `[{imeLekara, prezimeLekara, nazivs, ustanova}]` (prema kodu sajta). **08.12.2026 ne radi ni na rfzo.rs:** i za prave podatke korisnika (virtuelna knjižica) sajt vraća svoju početnu stranicu (HTML, 45 KB), a dijalog sajta ostaje otvoren. Verovatno uzrok: overa i bolovanja šalju `X-API-Secret`, a `proveraRil` ne. Aplikacija ključ ne koristi; prikazuje „RFZO trenutno ne daje ovaj podatak“ sa linkom na eUpravu (institucije/16). Proveriti povremeno da li je RFZO popravio.
 - Polisa: UOS „Osnovna pretraga“ (udruzenjeosiguravaca.rs:9595, ASP.NET), datum nezgode = danas, registarska oznaka, slika `InfocenterBasicSearch1_imgCaptcha`. Odgovor je nova stranica; nije viđen (treba saobraćajna).
 - Parking: parking-servis.co.rs/edpk (Vue), polje `input[name=fine]`, XHR `/edpk`: `{fines:[{zone, street, streetNumber, price, paymentDeadline…}]}`. Cloudflare Turnstile prolazi i u skrivenom web view-u (provereno 08.12.2026 sa izmišljenom oznakom). 422 `captcha_failed` vodi korisnika na sajt. Samo Beograd.
 - Za testiranje: `--start-checks` (sam potvrdi karticu i pokrene sve), `--demo --check-sample` (nule umesto podataka), `--show-check-results` (primeri odgovora), `--demo-medical`. `EIS_CHECK_LOG=1` ispisuje poruke stranica na stderr, `EIS_CHECK_SHOW=<id>` prikazuje stranicu te provere. Debug build ne vidi čitač (nema entitlement), za pravu karticu koristiti `dist/eIsprava.app`.

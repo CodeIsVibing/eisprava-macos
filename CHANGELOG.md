@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.43.0 (2026-12-08)
+
+- **Podsetnik pre isteka za svaku karticu.** Pored lične karte (60 i 14 dana ranije) i zdravstvena knjižica ima podsetnik, 30 i 7 dana pre isteka kartice. Saobraćajna i dalje ima podsetnik za registraciju.
+- **Sačuvani podsetnici.** Na dnu ekrana „Provere“ je spisak svih podsetnika (kartice i registracije vozila), i kada kartica nije u čitaču. Svaki se uklanja jednim klikom, zajedno sa zakazanim obaveštenjima.
+- **Izabrani lekar: tačna poruka.** Provera izabranog lekara trenutno ne radi ni na sajtu RFZO: umesto podataka sajt vraća svoju početnu stranicu. Aplikacija je to prikazivala kao „lekar nije pronađen“. Sada piše da RFZO trenutno ne daje ovaj podatak i vodi na RFZO usluge na eUpravi.
+
 ## v2.42.0 (2026-12-08)
 
 - **Virtuelna kartica za testiranje.** Snimak kartice (`--dump`) aplikacija sada može da koristi kao karticu u čitaču: `--virtual-card` uzima najnoviji snimak, `--virtual-card=Zdravstvena` najnoviji snimak te vrste, a `--virtual-card=<putanja>` tačno taj fajl. Radi i bez čitača. Snimci ostaju šifrovani na ovom Mac-u i nigde se ne šalju.

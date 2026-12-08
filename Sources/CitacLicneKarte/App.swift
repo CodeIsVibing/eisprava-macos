@@ -662,7 +662,8 @@ enum SelfTest {
                   && hOld?.tone == .bad
                   && WebCheck.parse(.healthValid, status: 200, body: "[]")?.tone == .note
                   && docs?.rows == ["Ana Ilić · Opšta · DZ", "Ivan Ras"]
-                  && WebCheck.parse(.doctor, status: 200, body: "<!DOCTYPE html>")?.title == "Izabrani lekar nije pronađen"
+                  && WebCheck.parse(.doctor, status: 200, body: "<!DOCTYPE html>")?.title == "RFZO trenutno ne daje ovaj podatak"
+                  && WebCheck.parse(.doctor, status: 200, body: "[]")?.title == "Izabrani lekar nije pronađen"
                   && park?.tone == .bad && park?.rows == ["Zona 2, Krunska 12 · 3400 RSD · rok 15.12.2026"]
                   && WebCheck.parse(.parking, status: 200, body: "{\"fines\":[]}")?.tone == .good
                   && WebCheck.parse(.parking, status: 422, body: "{\"error\":\"captcha_failed\"}")?.link != nil

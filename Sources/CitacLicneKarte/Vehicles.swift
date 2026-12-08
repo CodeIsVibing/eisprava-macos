@@ -24,11 +24,16 @@ final class RegistrationReminders: ObservableObject {
     }
 
     func date(_ id: String) -> Date? { dates[id] }
+    /// Plate and model per vehicle, for the list of saved reminders (from v2.43.0).
+    func label(_ id: String) -> String? { (UserDefaults.standard.dictionary(forKey: Self.key + "Labels") as? [String: String])?[id] }
 
     /// Saves the date (nil removes it) and schedules the notifications. Returns a message when macOS refuses them.
     func set(_ id: String, until: Date?, label: String) async -> String? {
         dates[id] = until
         UserDefaults.standard.set(dates.mapValues(\.timeIntervalSince1970), forKey: Self.key)
+        var labels = UserDefaults.standard.dictionary(forKey: Self.key + "Labels") as? [String: String] ?? [:]
+        if until == nil { labels[id] = nil } else if !label.isEmpty { labels[id] = label }
+        UserDefaults.standard.set(labels, forKey: Self.key + "Labels")
         guard Bundle.main.bundleIdentifier != nil else { return nil }   // debug builds have no notification center
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: Self.days.map { "registration-\(id)-\($0)" })
