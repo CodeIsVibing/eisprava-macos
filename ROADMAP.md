@@ -158,7 +158,7 @@ Prave kartice korisnika se snimaju lokalno, da se aplikacija testira i kada kart
 - Snimanje: `/Applications/eIsprava.app/Contents/MacOS/eIsprava --dump` (kartica u čitaču, aplikacija zatvorena). Samo komande za čitanje (A4/B0/B2/C0/CA), PIN se ne šalje. Brz snimak traje oko 6 min. Fajl ide u `~/Documents/eIsprava snimci kartica/` (AES-GCM, chmod 600), ključ u `~/Documents/kredencijali/eIsprava-snimci-kartica-kljuc`. U imenu fajla su vreme i vrsta dokumenta.
 - Korišćenje: `--virtual-card` (najnoviji snimak), `--virtual-card=Lična|Zdravstvena|Saobraćajna|<putanja>`. `CardMonitor` tada ne prati čitač; `withCard` čita snimak, pa rade i sertifikati. Potpis ne radi (privatni ključ ne izlazi sa čipa), PIN brojač nije dostupan. Radi i u debug build-u (ne treba entitlement).
 - Provera snimka: `--virtual-compare --virtual-card=Lična` sa pravom karticom u čitaču (potpisana app). Izlaz: vrsta, broj polja, fotografija, nazivi polja koja se razlikuju.
-- Snimljeno: lična karta korisnika 08.12.2026 (4 aplikacije, 19 fajlova, poklapa se sa karticom: 13/13 polja, ista fotografija). Postoji i stariji snimak lične karte od 06.12.2026. Sledeće: zdravstvena knjižica, saobraćajna, oružni list (kada ih korisnik donese).
+- Snimljeno: lična karta korisnika 08.12.2026 (4 aplikacije, 19 fajlova, poklapa se sa karticom: 13/13 polja, ista fotografija). Postoji i stariji snimak lične karte od 06.12.2026. Zdravstvena knjižica korisnika 08.12.2026 (6 aplikacija, 11 fajlova, snimanje 11 min, 23/23 polja, ista fotografija). Sledeće: saobraćajna, oružni list (kada ih korisnik donese). Snimci se brišu kada korisnik kaže.
 
 ### Provere u javnim registrima: urađeno u v2.41.0 (besplatno, odluka korisnika 08.12.2026: „napravi sve“)
 
