@@ -139,18 +139,21 @@ struct RootView: View {
                 VStack(spacing: 0) {
                     Divider()
                     VStack(spacing: 2) {
+                        // One button: the status alone did not read as clickable, so without a package a second
+                        // line says what a click does; green until a key is entered, one hover for both lines
                         SidebarRow(route: .license, selection: $monitor.route) {
-                            Label { Text(t(license.status)).lineLimit(1).foregroundStyle(license.statusColor ?? Color.primary) } icon: {
-                                Image(systemName: license.package != nil ? "checkmark.seal" : license.inTrial ? "clock" : "lock.open")
-                                    .foregroundStyle(license.statusColor ?? Color.secondary)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Label { Text(t(license.status)).lineLimit(1) } icon: {
+                                    Image(systemName: license.package != nil ? "checkmark.seal" : license.inTrial ? "clock" : "lock.open")
+                                        .foregroundStyle(license.package == nil ? Color.green : Color.secondary)
+                                }
+                                if license.package == nil {
+                                    Label { Text(t("Unesi licencu")).fontWeight(.semibold).lineLimit(1) } icon: { Image(systemName: "key") }
+                                }
                             }
+                            .foregroundStyle(license.package == nil ? Color.green : Color.primary)
                         }
-                        .help(t("Proba, paketi i licencni ključ."))
-                        // The status row alone did not read as clickable; a plain action row says what a click does
-                        if license.package == nil {
-                            SidebarRow(route: .license, selection: $monitor.route) { Label(t("Unesi licencu"), systemImage: "key") }
-                                .help(t("Otvara Licencu, gde se nalepi licencni ključ iz emaila."))
-                        }
+                        .help(t(license.package == nil ? "Otvara Licencu, gde se nalepi licencni ključ iz emaila." : "Proba, paketi i licencni ključ."))
                         SidebarRow(route: .contact, selection: $monitor.route) { Label(t("Predlog ili poruka"), systemImage: "envelope") }
                             .help(t("Pišite nam: predlog nove funkcije, problem ili pitanje. Stiže direktno autoru aplikacije."))
                     }

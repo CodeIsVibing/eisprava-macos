@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.43.3 (2026-12-09)
+
+- **Licenca u bočnoj traci je jedno dugme.** Stanje licence i „Unesi licencu“ sada su jedno dugme u dva reda, sa zajedničkim isticanjem pod mišem. Dok ključ nije unet (proba i besplatna verzija), oba reda su zelena. Sa aktivnim paketom ostaje jedan red sa imenom paketa.
+
 ## v2.43.2 (2026-12-09)
 
 - **„Unesi licencu“ u bočnoj traci.** Dok traje proba ili nema paketa, ispod reda sa stanjem licence stoji i red „Unesi licencu“. Oba reda otvaraju Licencu. Kada je paket aktivan, ostaje samo red sa imenom paketa. Red sa stanjem („Proba: još 12 dana“) nije izgledao kao nešto na šta se klikće.
