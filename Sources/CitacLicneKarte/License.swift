@@ -335,8 +335,29 @@ struct LicenseView: View {
                 ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles], id: \.title) { f in row(f.title, "Poslovni, Sve") }
             }
             .font(.callout)
-            Text(t("Besplatno, bez roka: čitanje, prikaz, štampa, PDF, kopiranje i provera kazni. Lični: 1.990 din godišnje. Paušal: 5.990 din godišnje, sa svim iz paketa Lični. Poslovni: 5.990 din godišnje, sa svim iz paketa Lični, bez Paušala. Sve: 8.990 din godišnje, sadrži Lični, Paušal i Poslovni. Cena je po računaru; za Poslovni i Sve popust je 10% za 3 računara, 20% za 5 i 30% za 10 i više."))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(t("Cene")).font(.headline).padding(.top, 14)
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
+                price("Besplatno", "bez roka", "Čitanje, prikaz, štampa, PDF, kopiranje i provera kazni")
+                Divider()
+                price("Lični", "1.990 din godišnje", "Potpis, provera potpisa, ugovori, promena PIN-a, podsetnici, ePorezi")
+                price("Paušal", "5.990 din godišnje", "Sve iz paketa Lični, plus fakture, KPO, uplatnice i eFaktura")
+                price("Poslovni", "5.990 din godišnje", "Sve iz paketa Lični, plus prijava gosta, obrasci, evidencije i izvoz (bez Paušala)")
+                price("Sve", "8.990 din godišnje", "Lični, Paušal i Poslovni zajedno")
+            }
+            .font(.callout)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t("Cena je po računaru."))
+                Text(t("Popust za Poslovni i Sve: 10% za 3 računara, 20% za 5, 30% za 10 i više."))
+            }
+            .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
+        }
+    }
+
+    private func price(_ name: String, _ amount: String, _ what: String) -> some View {
+        GridRow {
+            Text(t(name)).fontWeight(.semibold)
+            Text(t(amount)).monospacedDigit()
+            Text(t(what)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

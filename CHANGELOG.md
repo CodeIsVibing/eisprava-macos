@@ -3,6 +3,7 @@
 ## v2.43.3 (2026-12-09)
 
 - **Licenca u bočnoj traci je jedno dugme.** Stanje licence i „Unesi licencu“ sada su jedno dugme u dva reda, sa zajedničkim isticanjem pod mišem. Dok ključ nije unet (proba i besplatna verzija), oba reda su zelena. Sa aktivnim paketom ostaje jedan red sa imenom paketa.
+- **Cene na ekranu Licenca su pregledne.** Umesto jednog pasusa, na dnu ekrana je tabela: paket, cena i šta sadrži, svaki paket u svom redu. Ispod su posebno napisani cena po računaru i popusti.
 
 ## v2.43.2 (2026-12-09)
 
