@@ -443,6 +443,8 @@ struct DocEditor: View {
     @State private var confirmCancel = false
     @State private var sefCheck: [String] = []
     @State private var confirmSEF = false
+    /// PDF, print, mail and signing issue a draft; this holds the action until the user confirms.
+    @State private var pendingOutput: (verb: String, run: () -> Void)?
 
     private var doc: PausalDoc { store.doc(id)! }
     private var firm: Firm? { store.data.firms.first { $0.id == doc.firmID } }
@@ -487,6 +489,12 @@ struct DocEditor: View {
         } message: {
             Text(t(doc.sef != nil ? "Dokument se stornira i u eFakturi. Broj ostaje zauzet, a iznos se ne računa u KPO." : "Broj ostaje zauzet, a iznos se ne računa u KPO. Ovo ne može da se vrati."))
         }
+        .confirmationDialog(t("\(pendingOutput?.verb ?? "") izdaje dokument \(doc.number)."),
+                            isPresented: Binding(get: { pendingOutput != nil }, set: { if !$0 { pendingOutput = nil } })) {
+            Button(t("Izdaj i nastavi")) { let run = pendingOutput?.run; pendingOutput = nil; run?() }
+        } message: {
+            Text(t("Posle izdavanja dokument ne može da se menja ni da se obriše\(doc.kind.income ? ", a upisuje se u KPO knjigu" : ""). Ispravka ide knjižnim odobrenjem ili storniranjem."))
+        }
         .confirmationDialog(t("Poslati \(doc.number) u eFakturu?"), isPresented: $confirmSEF) {
             Button(t("Pošalji u eFakturu")) { Task { await sendSEF() } }
         } message: {
@@ -517,12 +525,12 @@ struct DocEditor: View {
                 Button(t("Izdaj")) { issue() }.buttonStyle(SoftButtonStyle(prominent: true))
                     .help(t("Zaključava dokument i upisuje ga u KPO knjigu (fakture). Posle toga se ne menja; ispravka ide knjižnim odobrenjem ili storniranjem."))
             }
-            Button(t("PDF")) { savePDF() }.buttonStyle(SoftButtonStyle()).help(t("Čuva dokument kao PDF."))
-            Button(t("Štampaj")) { printDoc() }.buttonStyle(SoftButtonStyle())
-            Button(t("Pošalji mejlom")) { mail() }.buttonStyle(SoftButtonStyle())
+            Button(t("PDF")) { output("Čuvanje PDF-a", savePDF) }.buttonStyle(SoftButtonStyle()).help(t("Čuva dokument kao PDF."))
+            Button(t("Štampaj")) { output("Štampa", printDoc) }.buttonStyle(SoftButtonStyle())
+            Button(t("Pošalji mejlom")) { output("Slanje mejlom", mail) }.buttonStyle(SoftButtonStyle())
                 .help(t("Otvara novu poruku u programu Mail, sa PDF-om u prilogu."))
             Menu {
-                Button(t("Potpiši ličnom kartom")) { sign() }
+                Button(t("Potpiši ličnom kartom")) { output("Potpis", sign) }
                 if doc.kind == .invoice || doc.kind == .advance || doc.kind == .credit {
                     Button(t("Pošalji u eFakturu (SEF)…")) { prepareSEF() }.disabled(doc.sef != nil || doc.cancelled)
                 }
@@ -537,6 +545,12 @@ struct DocEditor: View {
                 Divider()
                 if locked && !doc.cancelled { Button(t("Storniraj…"), role: .destructive) { confirmCancel = true } }
                 if !locked { Button(t("Obriši nacrt"), role: .destructive) { store.delete(doc: doc); close() } }
+                // Before 2.43.5 PDF, print, mail and signing issued a draft without any check, so an empty document
+                // could get stuck as issued; such a document (no item text, zero amount, not in eFaktura) may be deleted
+                if locked, !doc.cancelled, doc.sef == nil, doc.total == 0,
+                   doc.lines.allSatisfy({ $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                    Button(t("Obriši prazan dokument"), role: .destructive) { store.delete(doc: doc); close() }
+                }
             } label: { Label(t("Još"), systemImage: "ellipsis.circle") }
             .menuStyle(.borderlessButton).fixedSize()
             if busy { ProgressView().controlSize(.small) }
@@ -553,13 +567,29 @@ struct DocEditor: View {
         }
     }
 
-    private func issue() {
+    /// Why the draft cannot be issued yet; nil when it can. "Izdaj" and every output that issues use it.
+    private func issueProblem() -> String? {
         if let f = firm, case let missing = FirstSteps.firmProblems(f), !missing.isEmpty {
-            message = ("Pre izdavanja upišite podatke firme (deo Firma): " + missing.joined(separator: ", ") + ".", false); return
+            return "Pre izdavanja upišite podatke firme (deo Firma): " + missing.joined(separator: ", ") + "."
         }
-        if doc.party == nil && !doc.kind.supplierSide && doc.kind != .receipt { message = ("Izaberite kupca pre izdavanja.", false); return }
-        if doc.lines.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) { message = ("Svaka stavka mora imati opis.", false); return }
-        if doc.currency != "RSD" && doc.rate <= 0 { message = ("Upišite kurs ili ga preuzmite dugmetom „Srednji kurs NBS“.", false); return }
+        if doc.party == nil && !doc.kind.supplierSide && doc.kind != .receipt { return "Izaberite kupca pre izdavanja." }
+        if doc.lines.isEmpty { return "Dodajte bar jednu stavku." }
+        if doc.lines.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) { return "Svaka stavka mora imati opis." }
+        if doc.kind != .delivery && doc.total == 0 { return "Upišite cenu bar jednoj stavci." }
+        if doc.currency != "RSD" && doc.rate <= 0 { return "Upišite kurs ili ga preuzmite dugmetom „Srednji kurs NBS“." }
+        return nil
+    }
+
+    /// An issued document goes out at once; a draft is checked, then issued only after confirmation.
+    private func output(_ verb: String, _ run: @escaping () -> Void) {
+        if locked { run(); return }
+        if let p = issueProblem() { message = (p, false); return }
+        message = nil
+        pendingOutput = (verb, run)
+    }
+
+    private func issue() {
+        if let p = issueProblem() { message = (p, false); return }
         edit { $0.sentAt = Date() }
         message = ("Dokument je izdat\(doc.kind.income ? " i upisan u KPO knjigu" : "").", true)
     }

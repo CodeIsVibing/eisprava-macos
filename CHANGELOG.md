@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.43.5 (2026-12-09)
+
+- **Nedovršen dokument se više ne izdaje sam.** PDF, Štampaj, Pošalji mejlom i Potpiši ličnom kartom izdaju nacrt, a do sada su to radili bez ikakve provere i bez pitanja, pa je i prazna faktura mogla da postane izdata i zaključana. Sada ove akcije prvo proveravaju isto što i dugme „Izdaj“ (kupac, stavke sa opisom i cenom, kurs). Pre izdavanja aplikacija pita da li da izda dokument, jer posle toga ne može da se menja.
+- **Brisanje praznog izdatog dokumenta.** Dokument koji je ovom greškom ostao izdat, a nema nijednu stavku sa opisom i iznos mu je nula, može da se obriše: Još, pa „Obriši prazan dokument“.
+
 ## v2.43.4 (2026-12-09)
 
 - **Paketi u tabeli cena su dugmad.** Na ekranu Licenca ime svakog paketa (Lični, Paušal, Poslovni, Sve) je dugme u boji paketa, iste kao u mejlu sa ključem. Klik otvara opis tog paketa na sajtu. Stranica sa opisom paketa se još pravi.
