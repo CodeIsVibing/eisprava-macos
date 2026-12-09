@@ -21,6 +21,17 @@ final class License: ObservableObject {
         var title: String {
             switch self { case .licni: "Lični"; case .pausal: "Paušal"; case .poslovni: "Poslovni"; case .sve: "Sve" }
         }
+        /// Same colors as the package badges in the license email (worker/src/license-email.js).
+        var color: Color {
+            switch self {
+            case .licni: Color(red: 0.145, green: 0.388, blue: 0.922)     // #2563eb
+            case .pausal: Color(red: 0.051, green: 0.580, blue: 0.533)    // #0d9488
+            case .poslovni: Color(red: 0.486, green: 0.227, blue: 0.929)  // #7c3aed
+            case .sve: Color(red: 0.761, green: 0.255, blue: 0.047)       // #c2410c
+            }
+        }
+        /// Section of this package on the packages page (same anchors as the email buttons).
+        var url: URL { URL(string: License.packagesURL.absoluteString + "#paket-" + rawValue)! }
         func includes(_ p: Package) -> Bool { p == .licni || p == self || self == .sve }
     }
 
@@ -337,12 +348,12 @@ struct LicenseView: View {
             .font(.callout)
             Text(t("Cene")).font(.headline).padding(.top, 14)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
-                price("Besplatno", "bez roka", "Čitanje, prikaz, štampa, PDF, kopiranje i provera kazni")
+                price(nil, "bez roka", "Čitanje, prikaz, štampa, PDF, kopiranje i provera kazni")
                 Divider()
-                price("Lični", "1.990 din godišnje", "Potpis, provera potpisa, ugovori, promena PIN-a, podsetnici, ePorezi")
-                price("Paušal", "5.990 din godišnje", "Sve iz paketa Lični, plus fakture, KPO, uplatnice i eFaktura")
-                price("Poslovni", "5.990 din godišnje", "Sve iz paketa Lični, plus prijava gosta, obrasci, evidencije i izvoz (bez Paušala)")
-                price("Sve", "8.990 din godišnje", "Lični, Paušal i Poslovni zajedno")
+                price(.licni, "1.990 din godišnje", "Potpis, provera potpisa, ugovori, promena PIN-a, podsetnici, ePorezi")
+                price(.pausal, "5.990 din godišnje", "Sve iz paketa Lični, plus fakture, KPO, uplatnice i eFaktura")
+                price(.poslovni, "5.990 din godišnje", "Sve iz paketa Lični, plus prijava gosta, obrasci, evidencije i izvoz (bez Paušala)")
+                price(.sve, "8.990 din godišnje", "Lični, Paušal i Poslovni zajedno")
             }
             .font(.callout)
             VStack(alignment: .leading, spacing: 3) {
@@ -353,9 +364,21 @@ struct LicenseView: View {
         }
     }
 
-    private func price(_ name: String, _ amount: String, _ what: String) -> some View {
+    /// A package name is a button to its section on the packages page; "Besplatno" is plain text.
+    private func price(_ p: License.Package?, _ amount: String, _ what: String) -> some View {
         GridRow {
-            Text(t(name)).fontWeight(.semibold)
+            if let p {
+                Button { NSWorkspace.shared.open(p.url) } label: {
+                    HStack(spacing: 5) {
+                        Text(t(p.title))
+                        Image(systemName: "arrow.up.right").font(.caption2.weight(.bold))
+                    }
+                }
+                .buttonStyle(PackagePillStyle(color: p.color))
+                .help(t("Otvara opis paketa \(p.title) na sajtu."))
+            } else {
+                Text(t("Besplatno")).fontWeight(.semibold).padding(.horizontal, 12)
+            }
             Text(t(amount)).monospacedDigit()
             Text(t(what)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -378,5 +401,34 @@ struct LicenseView: View {
         message = nil
         do { try await License.shared.deactivate(); message = ("Ovaj računar je odjavljen. Ključ možete aktivirati na drugom računaru.", true) }
         catch { message = (error.localizedDescription, false) }
+    }
+}
+
+/// Package name as a solid pill in the package color, like the badge in the license email.
+struct PackagePillStyle: ButtonStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View { Styled(configuration: configuration, color: color) }
+
+    private struct Styled: View {
+        let configuration: Configuration
+        let color: Color
+        @State private var hover = false
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .frame(minWidth: 96, alignment: .leading)
+                .background(Capsule().fill(color.opacity(hover ? 1 : 0.86)))
+                .shadow(color: color.opacity(hover ? 0.35 : 0), radius: hover ? 6 : 0, y: hover ? 2 : 0)
+                .scaleEffect(configuration.isPressed ? 0.97 : (hover && !reduceMotion ? 1.02 : 1))
+                .contentShape(Capsule())
+                .onHover { hover = $0 }
+                .animation(.easeOut(duration: 0.3), value: hover)
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+        }
     }
 }

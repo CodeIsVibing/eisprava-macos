@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.43.4 (2026-12-09)
+
+- **Paketi u tabeli cena su dugmad.** Na ekranu Licenca ime svakog paketa (Lični, Paušal, Poslovni, Sve) je dugme u boji paketa, iste kao u mejlu sa ključem. Klik otvara opis tog paketa na sajtu. Stranica sa opisom paketa se još pravi.
+
 ## v2.43.3 (2026-12-09)
 
 - **Licenca u bočnoj traci je jedno dugme.** Stanje licence i „Unesi licencu“ sada su jedno dugme u dva reda, sa zajedničkim isticanjem pod mišem. Dok ključ nije unet (proba i besplatna verzija), oba reda su zelena. Sa aktivnim paketom ostaje jedan red sa imenom paketa.
