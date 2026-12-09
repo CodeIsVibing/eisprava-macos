@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.43.2 (2026-12-09)
+
+- **„Unesi licencu“ u bočnoj traci.** Dok traje proba ili nema paketa, ispod reda sa stanjem licence stoji i red „Unesi licencu“. Oba reda otvaraju Licencu. Kada je paket aktivan, ostaje samo red sa imenom paketa. Red sa stanjem („Proba: još 12 dana“) nije izgledao kao nešto na šta se klikće.
+
 ## v2.43.1 (2026-12-09)
 
 - **QR kod za porez i doprinose prolazi u aplikaciji banke.** Kada je poziv na broj po modelu 97 upisan sa crticama (kao na rešenju), QR kod je nosio i crtice, a NBS takav kod odbija. Sada QR kod nosi samo cifre. Provereno NBS validatorom.

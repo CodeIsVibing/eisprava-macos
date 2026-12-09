@@ -146,6 +146,11 @@ struct RootView: View {
                             }
                         }
                         .help(t("Proba, paketi i licencni ključ."))
+                        // The status row alone did not read as clickable; a plain action row says what a click does
+                        if license.package == nil {
+                            SidebarRow(route: .license, selection: $monitor.route) { Label(t("Unesi licencu"), systemImage: "key") }
+                                .help(t("Otvara Licencu, gde se nalepi licencni ključ iz emaila."))
+                        }
                         SidebarRow(route: .contact, selection: $monitor.route) { Label(t("Predlog ili poruka"), systemImage: "envelope") }
                             .help(t("Pišite nam: predlog nove funkcije, problem ili pitanje. Stiže direktno autoru aplikacije."))
                     }
