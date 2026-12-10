@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.43.7 (2026-12-11)
+
+- **Paketi u tabeli cena su zeleni linkovi.** Na ekranu Licenca imena paketa (Lični, Paušal, Poslovni, Sve) više nemaju obojenu pozadinu. Tekst je zelen, a pod mišem se pojavi blaga pozadina, isto kao kod dugmeta za licencu u bočnoj traci. Klik i dalje otvara opis paketa na sajtu.
+
 ## v2.43.6 (2026-12-10)
 
 - **QR kod za plaćanje radi i kada je ime firme napisano ćirilicom.** Validator Narodne banke odbija ćirilicu u imenu primaoca, platioca i u svrsi plaćanja, pa aplikacije banaka takav QR kod ne bi prihvatile. Aplikacija sada ova polja prevodi u latinicu i uklanja razmak sa kraja teksta. Svi QR kodovi sa faktura i poreskih uplatnica provereni su na validatoru NBS.

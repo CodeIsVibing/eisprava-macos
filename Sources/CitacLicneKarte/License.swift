@@ -21,15 +21,6 @@ final class License: ObservableObject {
         var title: String {
             switch self { case .licni: "Lični"; case .pausal: "Paušal"; case .poslovni: "Poslovni"; case .sve: "Sve" }
         }
-        /// Same colors as the package badges in the license email (worker/src/license-email.js).
-        var color: Color {
-            switch self {
-            case .licni: Color(red: 0.145, green: 0.388, blue: 0.922)     // #2563eb
-            case .pausal: Color(red: 0.051, green: 0.580, blue: 0.533)    // #0d9488
-            case .poslovni: Color(red: 0.486, green: 0.227, blue: 0.929)  // #7c3aed
-            case .sve: Color(red: 0.761, green: 0.255, blue: 0.047)       // #c2410c
-            }
-        }
         /// Section of this package on the packages page (same anchors as the email buttons).
         var url: URL { URL(string: License.packagesURL.absoluteString + "#paket-" + rawValue)! }
         func includes(_ p: Package) -> Bool { p == .licni || p == self || self == .sve }
@@ -374,10 +365,10 @@ struct LicenseView: View {
                         Image(systemName: "arrow.up.right").font(.caption2.weight(.bold))
                     }
                 }
-                .buttonStyle(PackagePillStyle(color: p.color))
+                .buttonStyle(PackageLinkStyle())
                 .help(t("Otvara opis paketa \(p.title) na sajtu."))
             } else {
-                Text(t("Besplatno")).fontWeight(.semibold).padding(.horizontal, 12)
+                Text(t("Besplatno")).fontWeight(.semibold).padding(.horizontal, 10)
             }
             Text(t(amount)).monospacedDigit()
             Text(t(what)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -404,28 +395,23 @@ struct LicenseView: View {
     }
 }
 
-/// Package name as a solid pill in the package color, like the badge in the license email.
-struct PackagePillStyle: ButtonStyle {
-    let color: Color
-    func makeBody(configuration: Configuration) -> some View { Styled(configuration: configuration, color: color) }
+/// Package name as green link text; hover lights up a soft background, like the License row in the sidebar.
+struct PackageLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Styled(configuration: configuration) }
 
     private struct Styled: View {
         let configuration: Configuration
-        let color: Color
         @State private var hover = false
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             configuration.label
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.green)
                 .lineLimit(1)
-                .padding(.horizontal, 12).padding(.vertical, 5)
-                .frame(minWidth: 96, alignment: .leading)
-                .background(Capsule().fill(color.opacity(hover ? 1 : 0.86)))
-                .shadow(color: color.opacity(hover ? 0.35 : 0), radius: hover ? 6 : 0, y: hover ? 2 : 0)
-                .scaleEffect(configuration.isPressed ? 0.97 : (hover && !reduceMotion ? 1.02 : 1))
-                .contentShape(Capsule())
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(hover ? 0.06 : 0)))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .contentShape(Rectangle())
                 .onHover { hover = $0 }
                 .animation(.easeOut(duration: 0.3), value: hover)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
