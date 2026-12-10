@@ -193,10 +193,7 @@ enum UBL {
               <cbc:EndpointID schemeID="9948">\(esc(pib))</cbc:EndpointID>
         \(jbkjs.isEmpty ? "" : "      <cac:PartyIdentification><cbc:ID>JBKJS:\(esc(jbkjs))</cbc:ID></cac:PartyIdentification>\n")      <cac:PartyName><cbc:Name>\(esc(name))</cbc:Name></cac:PartyName>
               <cac:PostalAddress>
-                <cbc:StreetName>\(esc(address))</cbc:StreetName>
-                <cbc:CityName>\(esc(city))</cbc:CityName>
-                <cbc:PostalZone>\(esc(postal))</cbc:PostalZone>
-                <cac:Country><cbc:IdentificationCode>\(esc(country))</cbc:IdentificationCode></cac:Country>
+        \([("StreetName", address), ("CityName", city), ("PostalZone", postal)].filter { !$0.1.isEmpty }.map { "        <cbc:\($0.0)>\(esc($0.1))</cbc:\($0.0)>\n" }.joined())        <cac:Country><cbc:IdentificationCode>\(esc(country))</cbc:IdentificationCode></cac:Country>
               </cac:PostalAddress>
               <cac:PartyTaxScheme><cbc:CompanyID>RS\(esc(pib))</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
               <cac:PartyLegalEntity><cbc:RegistrationName>\(esc(name))</cbc:RegistrationName><cbc:CompanyID>\(esc(mb))</cbc:CompanyID></cac:PartyLegalEntity>
@@ -233,7 +230,7 @@ enum UBL {
                 <cbc:ID>\(i + 1)</cbc:ID>
                 <cbc:\(qtyTag) unitCode="\(unitCode(l.unit))">\(q(l.qty))</cbc:\(qtyTag)>
                 <cbc:LineExtensionAmount currencyID="\(cur)">\(n(l.amount))</cbc:LineExtensionAmount>
-            \(l.discount == 0 ? "" : "    <cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:MultiplierFactorNumeric>\(n(l.discount))</cbc:MultiplierFactorNumeric><cbc:Amount currencyID=\"\(cur)\">\(n(l.qty * l.price - l.amount))</cbc:Amount><cbc:BaseAmount currencyID=\"\(cur)\">\(n(l.qty * l.price))</cbc:BaseAmount></cac:AllowanceCharge>\n")        <cac:Item>
+            \(l.discount == 0 ? "" : "    <cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:AllowanceChargeReasonCode>95</cbc:AllowanceChargeReasonCode><cbc:MultiplierFactorNumeric>\(n(l.discount))</cbc:MultiplierFactorNumeric><cbc:Amount currencyID=\"\(cur)\">\(n(l.qty * l.price - l.amount))</cbc:Amount><cbc:BaseAmount currencyID=\"\(cur)\">\(n(l.qty * l.price))</cbc:BaseAmount></cac:AllowanceCharge>\n")        <cac:Item>
                   <cbc:Name>\(esc(l.name))</cbc:Name>
                   <cac:ClassifiedTaxCategory>\(category)<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory>
                 </cac:Item>
@@ -258,7 +255,7 @@ enum UBL {
           <cac:Delivery><cbc:ActualDeliveryDate>\(day(d.tradeDate))</cbc:ActualDeliveryDate></cac:Delivery>
           <cac:PaymentMeans>
             <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
-            <cbc:PaymentID>\(esc(d.number))</cbc:PaymentID>
+        \(credit ? "    <cbc:PaymentDueDate>\(day(max(d.dueDate, d.issueDate)))</cbc:PaymentDueDate>\n" : "")            <cbc:PaymentID>\(esc(d.number))</cbc:PaymentID>
             <cac:PayeeFinancialAccount><cbc:ID>\(account)</cbc:ID></cac:PayeeFinancialAccount>
           </cac:PaymentMeans>
           <cac:TaxTotal>

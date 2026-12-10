@@ -438,6 +438,7 @@ enum SelfTest {
         ok(IPSQR.account("160-0000000123456-55") == nil, "IPS account bad check digits refused")
         let qr = IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 3596.13, code: "253", purpose: "Porez", model: "97", reference: "33-345") ?? ""
         ok(qr.hasPrefix("K:PR|V:01|C:1|R:") && qr.contains("|I:RSD3596,13|") && qr.contains("|SF:253|") && qr.hasSuffix("|RO:9733345"), "IPS QR text \(qr)")
+        ok(IPSQR.text(account: "160-123456-54", payee: "Ђорђе ПР", amount: 1, purpose: "Рачун ")?.contains("|N:Đorđe PR|I:RSD1,00|SF:221|S:Račun") == true, "IPS QR is Latin (NBS refuses Cyrillic)")
         ok(IPSQR.valid97("7701610000002400") && !IPSQR.valid97("5001610000002400"), "model 97 control digits")
         ok(IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 1, purpose: "Porez", model: "97", reference: "12-345") == nil, "bad model 97 reference: no QR")
         ok(IPSQR.text(account: "160-123456-54", payee: "Primer", amount: 1, purpose: "Avans", model: "00", reference: "-32026")?.hasSuffix("|RO:00-32026") == true, "model 00 keeps dashes")
@@ -455,6 +456,30 @@ enum SelfTest {
             let xml = UBL.build(inv, firm: f, store: ps, exemption: (key: "PDV-RS-33", category: "SS"))
             ok(xml.contains("urn:mfin.gov.rs:srbdt:2022") && xml.contains("schemeID=\"9948\">\(f.pib)<") && xml.contains("<cbc:InvoiceTypeCode>380<"), "UBL invoice")
             ok(UBL.problems(inv, firm: f, store: ps).isEmpty, "demo invoice passes SEF checks: \(UBL.problems(inv, firm: f, store: ps))")
+            // Samples for outside validators (NBS IPS QR validator, UBL 2.1 schema, EN 16931 rules), see ROADMAP "Paušal: provere"
+            let samples = FileManager.default.temporaryDirectory.appendingPathComponent("eisprava-selftest-samples")
+            try? FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
+            let ex = (key: "PDV-RS-33", category: "SS")
+            var adv = ps.newDoc(.advance, party: inv.party)!
+            adv.lines = [DocLine(name: "Avans za izradu sajta", unit: "kom", qty: 1, price: 30_000)]; adv.payments = [Payment(date: Date(), amount: 30_000)]
+            ps.data.docs.append(adv)
+            var final = ps.newDoc(.invoice, party: inv.party)!
+            var hosting = DocLine(name: "Hosting", unit: "mesec", qty: 12, price: 1_250); hosting.discount = 10
+            final.lines = [DocLine(name: "Izrada sajta", unit: "kom", qty: 1, price: 90_000), hosting]; final.advanceIDs = [adv.id]
+            final.party?.address = ""; final.party?.postal = ""
+            ps.data.docs.append(final)
+            var credit = ps.convert(inv, to: .credit)!
+            credit.lines = [DocLine(name: "Popust na fakturu", unit: "kom", qty: 1, price: 2_000)]
+            ps.data.docs.append(credit)
+            for (name, d) in [("invoice", inv), ("advance", adv), ("final-with-advance", final), ("credit-note", credit)] {
+                try? UBL.build(d, firm: f, store: ps, exemption: ex).write(to: samples.appendingPathComponent("ubl-\(name).xml"), atomically: true, encoding: .utf8)
+            }
+            var qrs = [PausalPDF.qrText(inv, firm: f, amount: ps.payable(inv)), PausalPDF.qrText(final, firm: f, amount: ps.payable(final))]
+            for l in f.taxes { qrs.append(IPSQR.text(account: l.account, payee: "Poreska uprava", amount: l.amount, payer: "Ana Jović\nBulevar primera 12\nBeograd",
+                                                      code: "253", purpose: "\(l.title) decembar", model: l.model, reference: l.reference)) }
+            qrs.append(IPSQR.text(account: "160-123456-54", payee: "Ђорђе Шћекић ПР\nНови Сад", amount: 1_234_567.89, payer: "Čedomir Žeželj | Đakovica",
+                                  code: "289", purpose: "Уплата по рачуну 7/2026 са дугачким описом", model: "00", reference: "7-2026"))
+            try? qrs.map { $0 ?? "NIL" }.joined(separator: "\n---\n").write(to: samples.appendingPathComponent("ips-qr.txt"), atomically: true, encoding: .utf8)
             ok(!ps.kpo(year: Calendar.current.component(.year, from: Date())).isEmpty, "KPO from issued invoices")
             ok(FirstSteps.steps(ps).filter { !$0.optional }.allSatisfy(\.done), "demo firm passes first steps: \(FirstSteps.steps(ps).filter { !$0.done && !$0.optional }.map(\.id))")
             var bad = f; bad.pib = "123"; bad.accounts = []

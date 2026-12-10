@@ -54,8 +54,10 @@ enum IPSQR {
         "RSD" + String(format: "%.2f", max(0, v)).replacingOccurrences(of: ".", with: ",")
     }
 
+    /// The NBS validator refuses Cyrillic in N, P and S and a text that ends with a space (checked 10.12.2026).
     private static func clean(_ s: String, _ max: Int) -> String {
-        String(s.replacingOccurrences(of: "|", with: " ").trimmingCharacters(in: .whitespacesAndNewlines).prefix(max))
+        String(Script.latin(s).replacingOccurrences(of: "|", with: " ").trimmingCharacters(in: .whitespacesAndNewlines).prefix(max))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func text(account: String, payee: String, amount: Double, payer: String = "", code: String = "221",

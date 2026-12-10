@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.43.6 (2026-12-10)
+
+- **QR kod za plaćanje radi i kada je ime firme napisano ćirilicom.** Validator Narodne banke odbija ćirilicu u imenu primaoca, platioca i u svrsi plaćanja, pa aplikacije banaka takav QR kod ne bi prihvatile. Aplikacija sada ova polja prevodi u latinicu i uklanja razmak sa kraja teksta. Svi QR kodovi sa faktura i poreskih uplatnica provereni su na validatoru NBS.
+- **eFaktura: tri ispravke pre prvog slanja u SEF.** Kada kupac nema upisanu ulicu ili poštanski broj, faktura više ne sadrži prazna polja. Knjižno odobrenje sada ima rok plaćanja, a popust na stavci ima šifru razloga, kako traži evropski standard EN 16931. Faktura, avans, konačna faktura sa avansom i knjižno odobrenje prolaze zvaničnu UBL 2.1 šemu.
+
 ## v2.43.5 (2026-12-09)
 
 - **Nedovršen dokument se više ne izdaje sam.** PDF, Štampaj, Pošalji mejlom i Potpiši ličnom kartom izdaju nacrt, a do sada su to radili bez ikakve provere i bez pitanja, pa je i prazna faktura mogla da postane izdata i zaključana. Sada ove akcije prvo proveravaju isto što i dugme „Izdaj“ (kupac, stavke sa opisom i cenom, kurs). Pre izdavanja aplikacija pita da li da izda dokument, jer posle toga ne može da se menja.
