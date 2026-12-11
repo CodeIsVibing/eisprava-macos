@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.45.3 (2026-12-12)
+
+- **Zakazivanje prepoznaje i drugi izgled kalendara na eUpravi.** eUprava slobodne termine prikazuje ili kao spisak za izabrani dan, ili kao mrežu termina za više dana. Aplikacija sada prepoznaje oba. Termin iz mreže bira samo kada je na stranici jedini sa tim vremenom, da ne bi zakazala pogrešan dan.
+
 ## v2.45.2 (2026-12-12)
 
 - **Zakazivanje prepoznaje termin i kada ga eUprava ispisuje drugačije.** Termin „10:30-10:45“ se pronalazi i kada stranica ima razmake ili drugu vrstu crte. Ako termin ipak nije pronađen, poruka to tako i kaže, umesto da javi da termin više nije slobodan.

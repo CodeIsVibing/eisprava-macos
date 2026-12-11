@@ -830,15 +830,27 @@ enum BookingScript {
       // "10:30-10:45", "10:30 - 10:45" and "10:30–10:45" are the same slot.
       const key = (t) => norm(t).replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, '');
       const want = key(label);
-      const p = await waitFor(() => [...document.querySelectorAll('p.duration')].find(e => visible(e) && key(e.innerText) === want), 8000);
+      // Two layouts seen: a list of p.duration ("08:00-08:30") for the day clicked, and a grid of
+      // .slot-cell.available ("Закажи 08:30-09:00"). A grid cell is taken only when it is the one cell with
+      // this time, so a slot of another day in the grid is never booked by mistake.
+      const find = () => {
+        const list = [...document.querySelectorAll('p.duration')].find(e => visible(e) && key(e.innerText) === want);
+        if (list) return list;
+        const cells = [...document.querySelectorAll('.slot-cell.available, [class*=slot-cell][class*=available]')]
+          .filter(e => visible(e) && key(e.innerText).endsWith(want));
+        return cells.length === 1 ? cells[0] : null;
+      };
+      const p = await waitFor(find, 12000);
       if (!p) {
-        // Times and day numbers only, for the log: what the page shows instead.
-        const seen = [...document.querySelectorAll('p.duration')].filter(visible).map(e => key(e.innerText)).slice(0, 8).join(',');
-        const days = [...document.querySelectorAll('button.day')].filter(b => visible(b) && /select|activ|chosen|current/i.test(b.className))
-          .map(b => norm(b.innerText) + '[' + b.className + ']').join(',');
-        return 'no-slot slots=' + (seen || 'none') + ' day=' + (days || 'none');
+        // Times and class names only, for the log: which elements show times on this page.
+        const leaves = [...document.querySelectorAll('body *')].filter(e => !e.children.length && visible(e) && /\d{1,2}:\d{2}/.test(e.innerText || ''));
+        const kinds = {};
+        for (const e of leaves) { const k = e.tagName.toLowerCase() + '.' + String(e.className || '').trim().replace(/\s+/g, '.') + '<' + String((e.parentElement && e.parentElement.className) || '').trim().replace(/\s+/g, '.'); kinds[k] = (kinds[k] || 0) + 1; }
+        const sample = leaves.slice(0, 4).map(e => key(e.innerText).replace(/[^\d:\-]/g, '')).join(',');
+        const days = [...document.querySelectorAll('button.day')].filter(b => visible(b) && /activ|select/i.test(b.className)).map(b => norm(b.innerText)).join(',');
+        return 'no-slot day=' + (days || 'none') + ' kinds=' + JSON.stringify(kinds).slice(0, 600) + ' sample=' + sample;
       }
-      click(p.closest('button, [role=button], .time-slot, div') || p);
+      click(p);   // the element the person clicks in the recordings; the click bubbles to its handler
       const z = await waitFor(() => document.querySelector('button.green-button') || byText('button', ['Закажи', 'Zakaži']), 8000);
       if (!z) return 'no-confirm';
       click(z); return 'ok';
