@@ -823,6 +823,18 @@ enum SelfTest {
                 print("note: Tests/pdf not found, PDF fixtures skipped")
             }
 
+            // Booking calendar: only free slots, a full day stays (empty), weeks run Monday to Friday, search in both scripts
+            let apptJSON = #"{"days":[{"date":"2026-12-14T00:00:00","timeSlots":[{"startTime":"08:00:00","endTime":"08:30:00","isAvailable":true},{"startTime":"08:30:00","endTime":"09:00:00","isAvailable":false}]},{"date":"2026-12-15T00:00:00","timeSlots":[{"startTime":"08:00:00","endTime":"08:30:00","isAvailable":false}]}]}"#
+            let parsed = Booking.days(apptJSON)
+            check(parsed.count == 2 && parsed[0].slots.map(\.label) == ["08:00-08:30"] && parsed[1].slots.isEmpty, "booking free slots only")
+            let wed = WebCheck.date("2026-12-16") ?? Date()
+            let wk = Booking.workdays(from: Booking.monday(of: wed))
+            check(wk.count == 5 && Booking.calendar.component(.weekday, from: wk[0]) == 2 && Booking.calendar.component(.weekday, from: wk[4]) == 6
+                  && Booking.calendar.component(.day, from: wk[0]) == 14, "booking week Monday to Friday")
+            check(Booking.searchKey("Полицијска станица Чачак").contains(Booking.searchKey("cacak"))
+                  && Booking.searchKey("Policijska stanica Čačak").contains(Booking.searchKey("Чачак"))
+                  && Booking.searchKey("Ђурђево").contains(Booking.searchKey("djurdj")), "booking station search")
+
             print(failures == 0 ? "SELF-TEST OK" : "SELF-TEST FAILED (\(failures))")
             exit(failures == 0 ? 0 : 1)
         }

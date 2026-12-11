@@ -208,8 +208,8 @@ private struct BookingForm: View {
     private var shownStations: [Booking.Station] {
         let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return session.stations }
-        let latin = Script.latin(q).lowercased()
-        return session.stations.filter { Script.latin($0.name).lowercased().contains(latin) }
+        let key = Booking.searchKey(q)
+        return session.stations.filter { Booking.searchKey($0.name).contains(key) }
     }
 
     var body: some View {
@@ -333,67 +333,115 @@ private struct BookingForm: View {
 private struct BookingCalendar: View {
     @ObservedObject var session: BookingSession
     @State private var selected: Date?
+    @State private var picking = false
+
+    private let cal = Booking.calendar
+    private var week: [Date] { Booking.workdays(from: session.weekStart) }
+    private func info(_ d: Date) -> Booking.Day? { session.dayIndex[cal.startOfDay(for: d)] }
+    /// Only a day from today on with at least one free slot can be picked.
+    private func open(_ d: Date) -> Bool { d >= cal.startOfDay(for: Date()) && !(info(d)?.slots.isEmpty ?? true) }
+    private var day: Date? {
+        if let s = selected, week.contains(s), open(s) { return s }
+        return week.first(where: open)
+    }
+    private var canGoBack: Bool { session.weekStart > Booking.monday(of: Date()) }
+
+    var body: some View {
+        Panel {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(t(session.station?.name ?? "")).fontWeight(.medium)
+                HStack(spacing: 8) {
+                    Button { go(-7) } label: { Label(t("Prethodna nedelja"), systemImage: "chevron.left").lineLimit(1).fixedSize() }
+                        .buttonStyle(SoftButtonStyle()).disabled(!canGoBack || session.loadingDays)
+                    Spacer()
+                    Button { picking = true } label: { Label(t(Self.range(week)), systemImage: "calendar").monospacedDigit().lineLimit(1).fixedSize() }
+                        .buttonStyle(SoftButtonStyle()).disabled(session.loadingDays)
+                        .help(t("Izaberite datum: prikazuje se nedelja u kojoj je on"))
+                        .popover(isPresented: $picking, arrowEdge: .bottom) {
+                            DatePicker("", selection: Binding(get: { day ?? session.weekStart }, set: { d in
+                                picking = false
+                                selected = cal.startOfDay(for: d)
+                                session.showWeek(d)
+                            }), in: cal.startOfDay(for: Date())..., displayedComponents: .date)
+                            .datePickerStyle(.graphical).labelsHidden().padding(12)
+                            .environment(\.locale, Locale(identifier: "sr_Latn_RS"))
+                            .environment(\.calendar, cal)
+                        }
+                    Spacer()
+                    Button { go(7) } label: { HStack(spacing: 4) { Text(t("Sledeća nedelja")); Image(systemName: "chevron.right") }.lineLimit(1).fixedSize() }
+                        .buttonStyle(SoftButtonStyle()).disabled(session.loadingDays)
+                }
+                HStack(spacing: 8) {
+                    ForEach(week, id: \.self) { d in chip(d) }
+                }
+                if session.loadingDays {
+                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text(t("Učitavam termine…")).foregroundStyle(.secondary) }
+                } else if let day, let i = info(day) {
+                    Text(t(Self.dayTitle(day))).font(.headline).padding(.top, 2)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8)], alignment: .leading, spacing: 8) {
+                        ForEach(i.slots) { s in
+                            Button { session.choose(s) } label: { Text(s.label).monospacedDigit().lineLimit(1).fixedSize() }
+                                .buttonStyle(SoftButtonStyle())
+                        }
+                    }
+                } else {
+                    Text(t("U ovoj nedelji nema slobodnih termina. Pogledajte sledeću nedelju."))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func go(_ days: Int) {
+        selected = nil
+        session.showWeek(cal.date(byAdding: .day, value: days, to: session.weekStart) ?? session.weekStart)
+    }
+
+    /// A full day, or one already past, is greyed out and cannot be picked.
+    private func chip(_ d: Date) -> some View {
+        let ok = open(d)
+        let on = ok && d == day
+        let status: String
+        if d < cal.startOfDay(for: Date()) { status = "prošao" }
+        else if let i = info(d) { status = i.slots.isEmpty ? "popunjeno" : "\(i.slots.count) slobodno" }
+        else { status = session.loadingDays ? "…" : "nema termina" }
+        return Button { selected = d } label: {
+            VStack(spacing: 2) {
+                Text(t(Self.short(d))).font(.caption).foregroundStyle(on ? .white : .secondary)
+                Text("\(cal.component(.day, from: d))").font(.title3.weight(.semibold))
+                Text(t(status)).font(.caption2).foregroundStyle(on ? .white : .secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 70)
+            .foregroundStyle(on ? .white : .primary)
+            .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.brand : Color.primary.opacity(ok ? 0.06 : 0.02)))
+            .opacity(ok ? 1 : 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!ok)
+        .help(ok ? "" : t("Nema slobodnih termina"))
+    }
 
     static func dayTitle(_ d: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "sr_Latn_RS")
+        f.calendar = Booking.calendar
         f.dateFormat = "EEEE, d. MMMM"
         return f.string(from: d)
     }
 
-    private var day: Booking.Day? { session.days.first { $0.date == selected } ?? session.days.first }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Panel {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(t(session.station?.name ?? "")).fontWeight(.medium)
-                    if session.days.isEmpty {
-                        Text(t(session.loadingDays ? "Učitavam termine…" : "U ovim danima nema slobodnih termina."))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(session.days) { d in
-                                    let on = d.date == day?.date
-                                    Button { selected = d.date } label: {
-                                        VStack(spacing: 2) {
-                                            Text(t(Self.short(d.date))).font(.caption).foregroundStyle(on ? .white : .secondary)
-                                            Text("\(Calendar.current.component(.day, from: d.date))").font(.title3.weight(.semibold))
-                                            Text(t("\(d.slots.count) slobodno")).font(.caption2).foregroundStyle(on ? .white : .secondary)
-                                        }
-                                        .frame(width: 78, height: 70)
-                                        .foregroundStyle(on ? .white : .primary)
-                                        .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.brand : Color.primary.opacity(0.05)))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        if let day {
-                            Text(t(Self.dayTitle(day.date))).font(.headline).padding(.top, 4)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8)], alignment: .leading, spacing: 8) {
-                                ForEach(day.slots) { s in
-                                    Button { session.choose(s) } label: { Text(s.label).monospacedDigit().lineLimit(1).fixedSize() }
-                                        .buttonStyle(SoftButtonStyle())
-                                }
-                            }
-                        }
-                    }
-                    HStack {
-                        if session.loadingDays { ProgressView().controlSize(.small) }
-                        Spacer()
-                        Button(t("Sledeći dani")) {
-                            let last = session.days.last?.date ?? Date()
-                            selected = nil
-                            session.load(from: Calendar.current.date(byAdding: .day, value: 1, to: last) ?? last)
-                        }
-                        .buttonStyle(SoftButtonStyle()).disabled(session.loadingDays)
-                    }
-                }
-                .padding(16)
-            }
-        }
+    /// "14–18. decembar 2026.", or across months "29. decembar – 2. januar 2027."
+    static func range(_ w: [Date]) -> String {
+        guard let a = w.first, let b = w.last else { return "" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "sr_Latn_RS")
+        f.calendar = Booking.calendar
+        f.dateFormat = "d. MMMM y."
+        let end = f.string(from: b)
+        if Booking.calendar.isDate(a, equalTo: b, toGranularity: .month) { return "\(Booking.calendar.component(.day, from: a))–\(end)" }
+        f.dateFormat = Booking.calendar.isDate(a, equalTo: b, toGranularity: .year) ? "d. MMMM" : "d. MMMM y."
+        return "\(f.string(from: a)) – \(end)"
     }
 
     private static func short(_ d: Date) -> String {

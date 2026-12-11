@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.45.0 (2026-12-11)
+
+- **Kalendar zakazivanja po nedeljama.** Slobodni termini se prikazuju za jednu radnu nedelju, uvek od ponedeljka do petka. Dugmad „Prethodna nedelja“ i „Sledeća nedelja“ menjaju nedelju, a klik na datum u sredini otvara kalendar u kome se bira bilo koji dan, pa se prikaže njegova nedelja. Dan bez slobodnog termina je posivljen i ne može da se izabere. Ranije je „Sledeći dani“ posle niza popunjenih dana vraćao na početak, pa se nije moglo dalje.
+- **Pretraga policijskih stanica na oba pisma.** Stanica se nalazi bez obzira na to da li se kuca latinicom ili ćirilicom i da li se pišu kvačice: „cacak“, „Čačak“ i „Чачак“ daju isti rezultat.
+- **Termin u drugom mesecu se zakazuje ispravno.** Pre rezervacije aplikacija pomera kalendar na eUpravi tačno na mesec izabranog termina.
+
 ## v2.44.8 (2026-12-11)
 
 - **Brži ulaz u uslugu zakazivanja.** Kada se obrazac usluge sam ponovo prijavi, aplikacija odmah ponavlja prvi korak na novoj stranici, umesto da čeka minut i po. Probni prolaz na pravoj eUpravi sada prolazi ceo put: prijava ličnom kartom, spisak stanica, nacrt zahteva, slobodni termini i povlačenje nacrta.

@@ -45,8 +45,31 @@ enum Booking {
 
     struct Day: Identifiable, Hashable {
         let date: Date
-        let slots: [Slot]   // free ones only
+        let slots: [Slot]   // free ones only; empty means the day is full
         var id: Date { date }
+    }
+
+    /// Weeks start on Monday, whatever the Mac's region says. The time zone stays the Mac's own:
+    /// eUprava's dates carry no zone and are read as local midnight.
+    static let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.firstWeekday = 2
+        return c
+    }()
+
+    static func monday(of d: Date) -> Date {
+        calendar.dateInterval(of: .weekOfYear, for: d)?.start ?? calendar.startOfDay(for: d)
+    }
+
+    /// Monday to Friday of the week that starts on `monday`.
+    static func workdays(from monday: Date) -> [Date] {
+        (0..<5).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+    }
+
+    /// Search text in either script, with or without č, ć, š, ž, đ: "cacak", "Čačak" and "Чачак" all match.
+    static func searchKey(_ s: String) -> String {
+        Script.latin(s).lowercased().replacingOccurrences(of: "đ", with: "dj")
+            .folding(options: .diacriticInsensitive, locale: Locale(identifier: "sr_Latn_RS"))
     }
 
     /// JMBG check digit (mod 11, as the register computes it).
@@ -142,8 +165,12 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     let web: WKWebView
     @Published private(set) var step: Step = .working("Povezujem se sa eUpravom…")
     @Published private(set) var stations: [Booking.Station] = []
-    @Published private(set) var days: [Booking.Day] = []
+    /// Every day eUprava has answered for, by start of day; a day with no free slot is full.
+    @Published private(set) var dayIndex: [Date: Booking.Day] = [:]
+    @Published private(set) var weekStart = Booking.monday(of: Date())
     @Published private(set) var loadingDays = false
+    /// Month the page's own calendar shows (year * 12 + month); its day buttons are clicked to reserve.
+    private var pageMonth: Int?
     @Published var chosen: Booking.Slot?
 
     /// What the person chose, kept for the review and the result screens.
@@ -204,20 +231,20 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         super.init()
         stations = ["Policijska stanica Novi Beograd", "Policijska stanica Zemun", "Policijska stanica Voždovac", "Policijska uprava Novi Sad", "Policijska uprava Niš"]
             .enumerated().map { Booking.Station(key: "\($0.offset + 1)", name: $0.element) }
-        let cal = Calendar.current
-        let start = cal.date(byAdding: .day, value: 14, to: cal.startOfDay(for: Date()))!
-        days = (0..<5).map { i in
-            let d = cal.date(byAdding: .day, value: i, to: start)!
-            let times = ["08:00", "08:30", "09:30", "10:00", "11:30", "13:00", "14:30"].dropFirst(i % 3)
+        let cal = Booking.calendar
+        weekStart = Booking.monday(of: cal.date(byAdding: .day, value: 14, to: Date())!)
+        let week = Booking.workdays(from: weekStart).enumerated().map { i, d in
+            let times = i == 2 ? [] : ["08:00", "08:30", "09:30", "10:00", "11:30", "13:00", "14:30"].dropFirst(i % 3)
             return Booking.Day(date: d, slots: times.map { t in
                 let h = Int(t.prefix(2))!, m = Int(t.suffix(2))!
                 let e = m == 30 ? String(format: "%02d:00", h + 1) : String(format: "%02d:30", h)
                 return Booking.Slot(day: d, start: t, end: e)
             })
         }
+        for d in week { dayIndex[cal.startOfDay(for: d.date)] = d }
         station = stations[1]
         members = [Booking.Person(name: "Ana Petrović", jmbg: "0101015710009", document: .passport)]
-        chosen = days[0].slots[1]
+        chosen = week[0].slots[1]
         switch demo {
         case "calendar": step = .calendar
         case "review": step = .review
@@ -309,8 +336,7 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             stations = Booking.stations(body)
         }
         if url.contains("/zakazivanje/api/Appointments"), method == "GET" {
-            days = Booking.days(body).filter { !$0.slots.isEmpty }
-            loadingDays = false
+            for d in Booking.days(body) { dayIndex[Booking.calendar.startOfDay(for: d.date)] = d }
         }
         for w in waiters where w.match(method, url) { resolve(w, (status, body)) }
     }
@@ -478,26 +504,41 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             let slots = expect { m, u in m == "GET" && u.contains("/zakazivanje/api/Appointments") }
             let o = await run("return await window.__eisBook.openCalendar();")
             trace("calendar \(o)")
-            let (s, _) = await wait(slots, timeout: 40)
+            let (s, firstDays) = await wait(slots, timeout: 40)
             guard s == 200 else { fail("eUprava nije poslala slobodne termine."); return }
+            // The page opens its calendar on the first free day: that is the month its day buttons show.
+            let first = Booking.days(firstDays).first { !$0.slots.isEmpty }?.date ?? Date()
+            let c = Booking.calendar.dateComponents([.year, .month], from: first)
+            pageMonth = (c.year ?? 0) * 12 + (c.month ?? 0)
+            await loadWeek(Booking.monday(of: first))
             step = .calendar
             if dryRun { await dryRunCalendar() }
         }
     }
 
-    /// The page shows five days at a time, starting from the day clicked.
-    func load(from day: Date) {
+    /// Shows Monday to Friday of the week starting on `monday`. Asks eUprava directly, the way the page does,
+    /// so a week of full days loads too and the page's own calendar stays where it is.
+    func showWeek(_ monday: Date) {
+        let start = Booking.monday(of: monday)
+        guard start >= Booking.monday(of: Date()) else { return }
+        Task { await loadWeek(start) }
+    }
+
+    private func loadWeek(_ monday: Date) async {
+        weekStart = monday
         loadingDays = true
-        Task {
-            let cal = Calendar.current
-            let shownMonth = days.first.map { cal.component(.month, from: $0.date) } ?? cal.component(.month, from: Date())
-            let next = cal.component(.month, from: day) != shownMonth
-            let w = expect { m, u in m == "GET" && u.contains("/zakazivanje/api/Appointments") }
-            let r = await run("return await window.__eisBook.clickDay(day, nextMonth);", ["day": cal.component(.day, from: day), "nextMonth": next])
-            trace("day \(r)")
-            if r != "ok" { resolve(w, (0, "")); loadingDays = false; return }
-            _ = await wait(w)
-        }
+        defer { loadingDays = false }
+        let f = DateFormatter()
+        f.calendar = Booking.calendar
+        f.timeZone = Booking.calendar.timeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        let w = expect { m, u in m == "GET" && u.contains("/zakazivanje/api/Appointments") }
+        let r = await run("return await window.__eisBook.fetchDays(date);", ["date": f.string(from: monday)])
+        trace("week \(f.string(from: monday)) \(r)")
+        if r != "ok" { resolve(w, (0, "")); return }
+        let (status, _) = await wait(w, timeout: 20)
+        if status != 200 { trace("week status \(status)") }
     }
 
     func choose(_ slot: Booking.Slot) { chosen = slot; step = .review }
@@ -509,11 +550,17 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         step = .working("Zakazujem termin…")
         Task {
             if dryRun { step = .done; return }
-            if let first = days.first?.date, !Calendar.current.isDate(first, inSameDayAs: slot.day) {
-                let w = expect { m, u in m == "GET" && u.contains("/zakazivanje/api/Appointments") }
-                _ = await run("return await window.__eisBook.clickDay(day, nextMonth);", ["day": Calendar.current.component(.day, from: slot.day), "nextMonth": false])
-                _ = await wait(w)
-            }
+            // The page shows the slots of the day clicked in its own month calendar.
+            let cal = Booking.calendar
+            let c = cal.dateComponents([.year, .month, .day], from: slot.day)
+            let target = (c.year ?? 0) * 12 + (c.month ?? 0)
+            let w = expect { m, u in m == "GET" && u.contains("/zakazivanje/api/Appointments") }
+            let d = await run("return await window.__eisBook.clickDay(day, month, year, delta);",
+                              ["day": c.day ?? 1, "month": c.month ?? 1, "year": c.year ?? 2000, "delta": target - (pageMonth ?? target)])
+            trace("day \(d)")
+            guard d.hasPrefix("ok") else { resolve(w, (0, "")); fail("Kalendar na eUpravi se promenio, pa termin nije zakazan (\(d))."); return }
+            pageMonth = target
+            _ = await wait(w)
             let reserved = expect { m, u in m == "POST" && u.contains("/zakazivanje/api/Appointments") }
             let r = await run("return await window.__eisBook.reserve(label);", ["label": slot.label])
             trace("reserve \(r)")
@@ -570,7 +617,8 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     }
 
     private func dryRunCalendar() async {
-        print("days with free slots:", days.count, "| slots:", days.map(\.slots.count))
+        let week = Booking.workdays(from: weekStart).map { dayIndex[Booking.calendar.startOfDay(for: $0)]?.slots.count ?? -1 }
+        print("week Mon-Fri free slots (-1 = no answer):", week)
         let r = await withdrawDraft()
         print("draft withdrawn:", r)
         exit(0)
@@ -595,9 +643,13 @@ enum BookingScript {
     });
   };
   const XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open = function (m, u) { this.__eis = { method: String(m).toUpperCase(), url: u }; return XO.apply(this, arguments); };
+  const XH = XMLHttpRequest.prototype.setRequestHeader;
+  XMLHttpRequest.prototype.open = function (m, u) { this.__eis = { method: String(m).toUpperCase(), url: u, headers: {} }; return XO.apply(this, arguments); };
+  XMLHttpRequest.prototype.setRequestHeader = function (k, v) { if (this.__eis) this.__eis.headers[k] = v; return XH.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function () {
     const i = this.__eis || {};
+    // The page's own request for free slots: fetchDays repeats it for another week, with the same headers.
+    if (i.method === 'GET' && /\/zakazivanje\/api\/Appointments\?/.test(i.url || '') && !i.own) window.__eisAppt = { url: new URL(i.url, location.href).href, headers: i.headers };
     if (watch.test(i.url || '')) this.addEventListener('loadend', () => {
       let t = ''; try { t = (this.responseType === '' || this.responseType === 'text') ? this.responseText : ''; } catch (e) {}
       post({ method: i.method, url: new URL(i.url, location.href).href, status: this.status, body: (t || '').slice(0, 400000) });
@@ -727,13 +779,46 @@ enum BookingScript {
       if (!b) return 'no-schedule';
       click(b); return 'ok';
     },
-    async clickDay(day, nextMonth) {
-      if (nextMonth) { const n = document.querySelector('.month-navigation-btn-next'); if (n) { click(n); await sleep(700); } }
+    async fetchDays(date) {
+      const a = await waitFor(() => window.__eisAppt, 10000);
+      if (!a) return 'no-request';
+      const u = new URL(a.url);
+      const old = u.searchParams.get('date') || '';
+      u.searchParams.set('date', /^\d{4}-\d{2}-\d{2}/.test(old) ? date + old.slice(10) : date);
+      u.searchParams.delete('goToFirstAvailable');
+      const x = new XMLHttpRequest();
+      x.open('GET', u.href);
+      x.__eis.own = true;
+      for (const [k, v] of Object.entries(a.headers || {})) x.setRequestHeader(k, v);
+      x.send();
+      return 'ok';
+    },
+    // Moves the page's month calendar to month/year (its title, or `delta` months when no title is found) and clicks the day.
+    async clickDay(day, month, year, delta) {
+      const names = [['јануар','januar','january'],['фебруар','februar','february'],['март','mart','march'],['април','april','april'],['мај','maj','may'],['јун','jun','june'],
+                     ['јул','jul','july'],['август','avgust','august'],['септембар','septembar','september'],['октобар','oktobar','october'],['новембар','novembar','november'],['децембар','decembar','december']];
+      const shown = () => {
+        for (const e of document.querySelectorAll('h1,h2,h3,h4,h5,span,div,p,strong,b')) {
+          if (e.children.length || !visible(e)) continue;
+          const t = norm(e.innerText).toLowerCase();
+          const m = t.match(/^([a-zа-шђјљњћџčćšžđ]+)[ ,.]+(\d{4})\.?$/);
+          if (!m) continue;
+          const i = names.findIndex(n => n.includes(m[1]));
+          if (i >= 0) return (+m[2]) * 12 + i + 1;
+        }
+        return null;
+      };
+      const now = shown();
+      const steps = now ? year * 12 + month - now : delta;
+      const nav = () => steps > 0
+        ? document.querySelector('.month-navigation-btn-next, [class*=month-navigation][class*=next]')
+        : document.querySelector('.month-navigation-btn-prev, .month-navigation-btn-previous, [class*=month-navigation][class*=prev]');
+      for (let i = 0; i < Math.abs(steps); i++) { const n = nav(); if (!n) return 'no-month-nav'; click(n); await sleep(700); }
       const all = [...document.querySelectorAll('button.day')].filter(visible);
       const first = all.findIndex(b => norm(b.innerText) === '1');
       const b = all.slice(Math.max(0, first)).find(b => norm(b.innerText) === String(day) && !b.disabled);
       if (!b) return 'no-day';
-      click(b); return 'ok';
+      click(b); return now ? 'ok' : 'ok-by-count';
     },
     async reserve(label) {
       const p = await waitFor(() => [...document.querySelectorAll('p.duration')].find(e => visible(e) && norm(e.innerText) === label), 8000);
