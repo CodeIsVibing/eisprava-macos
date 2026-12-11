@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.8 (2026-12-11)
+
+- **Brži ulaz u uslugu zakazivanja.** Kada se obrazac usluge sam ponovo prijavi, aplikacija odmah ponavlja prvi korak na novoj stranici, umesto da čeka minut i po. Probni prolaz na pravoj eUpravi sada prolazi ceo put: prijava ličnom kartom, spisak stanica, nacrt zahteva, slobodni termini i povlačenje nacrta.
+
 ## v2.44.7 (2026-12-11)
 
 - **Prijava pri zakazivanju sačeka tek ubačenu karticu.** Kada se lična karta ubaci neposredno pre prijave, sistemu treba nekoliko sekundi da objavi sertifikat sa nje. Zakazivanje je tada odmah javljalo da sertifikat nije pronađen. Sada čeka do 15 sekundi.

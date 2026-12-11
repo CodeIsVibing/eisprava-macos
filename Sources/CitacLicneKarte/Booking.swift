@@ -160,6 +160,8 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     private var serviceRequested = false
     private var serviceOpened = false
     private var task: Task<Void, Never>?
+    /// Ends the abortable script call in flight: its page is gone.
+    private var abortRun: ((String) -> Void)?
     /// Set while the draft is withdrawn: pages that load meanwhile are not driven.
     private var withdrawing = false
     private let dryRun: Bool
@@ -243,7 +245,8 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     /// Runs one helper of `BookingScript` in the page and returns its answer as text.
     /// A page that navigates away mid-call (the service form signs in by itself) can leave the call without
     /// any answer: after `timeout` seconds it counts as "error", so the step is retried on the new page.
-    private func run(_ js: String, _ args: [String: Any] = [:], timeout: Double = 90) async -> String {
+    /// `abortable`: a page that loads meanwhile ends the call at once (see `abortRun`).
+    private func run(_ js: String, _ args: [String: Any] = [:], timeout: Double = 90, abortable: Bool = false) async -> String {
         final class Once { var done = false }
         let once = Once()
         return await withCheckedContinuation { (c: CheckedContinuation<String, Never>) in
@@ -252,6 +255,7 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
                 once.done = true
                 c.resume(returning: r)
             }
+            if abortable { abortRun = finish }
             web.callAsyncJavaScript(js, arguments: args, in: nil, in: .page) { [weak self] result in
                 switch result {
                 case .success(let v): finish((v as? String) ?? "\(v)")
@@ -356,6 +360,8 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         }
         // The service form is an Angular app that signs in by itself (signin-oidc) and then changes its route.
         if host == "servicegenerator.euprava.gov.rs", url.path.hasPrefix("/usluga") || url.path.hasPrefix("/signin-oidc") {
+            // The form signs in by itself and reloads under a running acceptTerms: retry on the new page now.
+            if termsDone { abortRun?("error"); return }
             await acceptTerms()
         }
     }
@@ -374,7 +380,8 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         var r = "error"
         // The page may still be signing in and reload under the script: try again on the new page.
         for _ in 0..<4 {
-            r = await run("return await window.__eisBook.acceptTerms();")
+            r = await run("return await window.__eisBook.acceptTerms();", abortable: true)
+            abortRun = nil
             trace("terms \(r)")
             if r != "error" { break }
             try? await Task.sleep(for: .seconds(2))
