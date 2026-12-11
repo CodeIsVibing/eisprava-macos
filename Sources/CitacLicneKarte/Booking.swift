@@ -170,6 +170,9 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         let messages = BookingMessages()
         config.userContentController.add(messages, name: "booking")
         config.userContentController.addUserScript(WKUserScript(source: BookingScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // The page is never on screen: by default WebKit suspends such a page after a few seconds,
+        // which froze the login while the person was typing the PIN.
+        if #available(macOS 14.0, *) { config.preferences.inactiveSchedulingPolicy = .none }
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 1000), configuration: config)
         super.init()
         messages.session = self
@@ -177,6 +180,12 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         web.uiDelegate = self
         if ProcessInfo.processInfo.environment["EIS_BOOKING_SHOW"] != nil { Self.showForDebugging(web) }
         web.load(URLRequest(url: Booking.home))
+        armLoginTimer()
+    }
+
+    /// Restarted when the PIN is asked for, so typing it never counts against the login.
+    private func armLoginTimer() {
+        task?.cancel()
         task = Task { [weak self] in
             try? await Task.sleep(for: .seconds(120))
             guard let self, !Task.isCancelled, !self.loggedIn, case .working = self.step else { return }
@@ -221,7 +230,11 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         w.makeKeyAndOrderFront(nil)
     }
 
-    private func trace(_ s: String) { if Self.log { FileHandle.standardError.write(Data("booking: \(s)\n".utf8)) } }
+    private let started = Date()
+    private func trace(_ s: String) {
+        guard Self.log else { return }
+        FileHandle.standardError.write(Data(String(format: "booking %5.1fs: %@\n", Date().timeIntervalSince(started), s).utf8))
+    }
 
     // MARK: Page driving
 
@@ -368,17 +381,39 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodClientCertificate else { return (.performDefaultHandling, nil) }
         guard let card = CertificateAutoSelect.cardIdentity() else {
+            trace("client certificate \(challenge.protectionSpace.host): no card identity")
             fail("Sertifikat sa lične karte nije pronađen. Ubacite ličnu kartu u čitač, sačekajte par sekundi i pokušajte ponovo.")
             return (.cancelAuthenticationChallenge, nil)
         }
+        trace("client certificate \(challenge.protectionSpace.host): card identity given")
+        armLoginTimer()
         step = .working("Upišite PIN lične karte u prozoru koji se pojavio.")
         return (.useCredential, URLCredential(identity: card.identity, certificates: nil, persistence: .forSession))
     }
 
     nonisolated func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let e = error as NSError
-        guard e.code != NSURLErrorCancelled else { return }
-        MainActor.assumeIsolated { fail("eUprava se ne javlja: \(e.localizedDescription)") }
+        MainActor.assumeIsolated {
+            trace("navigation failed \(e.domain) \(e.code)")
+            guard e.code != NSURLErrorCancelled else { return }
+            fail("eUprava se ne javlja: \(e.localizedDescription)")
+        }
+    }
+
+    nonisolated func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        MainActor.assumeIsolated { trace("page failed \(e.domain) \(e.code)") }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if response.isForMainFrame, let u = response.response.url {
+            trace("response \((response.response as? HTTPURLResponse)?.statusCode ?? 0) \(u.host ?? "")\(u.path)")
+        }
+        return .allow
+    }
+
+    nonisolated func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        MainActor.assumeIsolated { fail("Stranica eUprave se neočekivano zatvorila. Pokušajte ponovo.") }
     }
 
     // MARK: Steps the person starts

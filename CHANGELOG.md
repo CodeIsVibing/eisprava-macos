@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.4 (2026-12-11)
+
+- **Prijava ličnom kartom pri zakazivanju se ne zaustavlja posle PIN-a.** Skrivena stranica eUprave se ne vidi na ekranu, pa ju je sistem uspavljivao posle nekoliko sekundi. Dok korisnik kuca PIN, prođe baš toliko, i prijava je stala bez greške. Sada stranica zakazivanja ostaje budna. Vreme za prijavu od 120 sekundi računa se tek od trenutka kada se zatraži PIN.
+
 ## v2.44.3 (2026-12-11)
 
 - **Zakazivanje bira pravo dugme za prijavu ličnom kartom.** Na strani za prijavu postoje dva dugmeta „Prijavite se“, jedno za korisničko ime i lozinku i jedno za sertifikat. Zakazivanje je ponekad kliknulo prvo, pa se strana za prijavu samo ponovo učitala i PIN nije bio zatražen. Sada klikće samo dugme za prijavu sertifikatom.
