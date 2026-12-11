@@ -595,7 +595,9 @@ enum BookingScript {
       const tab = await waitFor(() => byText('a', ['Квалификовани електронски сертификат', 'Kvalifikovani elektronski sertifikat']), 15000);
       if (!tab) return 'no-certificate-tab';
       click(tab);
-      const go = await waitFor(() => [...document.querySelectorAll('a.aetButton, #icon-3')].find(visible), 8000);
+      // Only the certificate tab's button: the username form's "Prijavite se" is also an a.aetButton and stays
+      // visible for a moment after the tab switch; clicking it posts an empty form and reloads the login page.
+      const go = await waitFor(() => { const e = document.querySelector('#icon-3'); return visible(e) ? e : null; }, 8000);
       if (!go) return 'no-login-button';
       click(go); return 'ok';
     },

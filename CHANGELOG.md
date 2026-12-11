@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.3 (2026-12-11)
+
+- **Zakazivanje bira pravo dugme za prijavu ličnom kartom.** Na strani za prijavu postoje dva dugmeta „Prijavite se“, jedno za korisničko ime i lozinku i jedno za sertifikat. Zakazivanje je ponekad kliknulo prvo, pa se strana za prijavu samo ponovo učitala i PIN nije bio zatražen. Sada klikće samo dugme za prijavu sertifikatom.
+
 ## v2.44.2 (2026-12-11)
 
 - **Zakazivanje pronalazi prijavu na eUpravi.** Link „Prijava“ na eUpravi nalazi se u padajućem meniju „Moja eUprava“, pa ga zakazivanje nije videlo i javljalo je da dugme za prijavu nije pronađeno. Sada prvo otvara taj meni.
