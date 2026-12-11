@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 enum Route: Hashable {
-    case live, checks, firefox, pin, fines, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
+    case live, checks, firefox, pin, fines, booking, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
     case pausal(PausalTab)
     case doc(UUID)
 }
@@ -36,11 +36,13 @@ struct RootView: View {
                     .help(t("Birački spisak, overa knjižice, izabrani lekar, polisa i parking karte, sa podacima sa kartice."))
                 // Grouped by what a person wants to do, in plain words: own card, documents, work with clients.
                 // Within a group, shortest name first.
-                SidebarGroup("Moja lična karta", routes: [.pin, .fines, .signature, .firefox], selection: monitor.route) {
+                SidebarGroup("Moja lična karta", routes: [.pin, .fines, .booking, .signature, .firefox], selection: monitor.route) {
                     SidebarRow(route: .pin, selection: $monitor.route, locked: !license.allows(.pin)) { Label(t("Promena PIN-a"), systemImage: "key") }
                         .help(t("Promena PIN-a lične karte i broj preostalih pokušaja."))
                     SidebarRow(route: .fines, selection: $monitor.route) { Label(t("Provera kazni"), systemImage: "banknote") }
                         .help(t("Neplaćene kazne iz registra Ministarstva pravde: ime, prezime i JMBG se upisuju sami, posle PIN-a."))
+                    SidebarRow(route: .booking, selection: $monitor.route) { Label(t("Zakazivanje termina"), systemImage: "calendar.badge.plus") }
+                        .help(t("Termin u policijskoj stanici za novu ličnu kartu ili pasoš, za vas i članove porodice."))
                     SidebarRow(route: .signature, selection: $monitor.route) { Label(t("Potpis u oblaku"), systemImage: "signature") }
                         .help(t("Besplatan državni potpis u oblaku (eID) i aplikacija ConsentID: kako se dobija i koristi."))
                     SidebarRow(route: .firefox, selection: $monitor.route) {
@@ -172,6 +174,7 @@ struct RootView: View {
                 case .firefox: FirefoxView(status: $firefox)
                 case .pin: PinView().requires(.pin)
                 case .fines: FinesView()
+                case .booking: BookingView()
                 case .checks: ChecksView()
                 case .signature: SignatureView()
                 case .verify: VerifyView().requires(.verify)
@@ -203,6 +206,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("--show-login") { monitor.route = .firefox }  // screenshots
             if CommandLine.arguments.contains("--show-signature") { monitor.route = .signature }
             if CommandLine.arguments.contains("--show-fines") { monitor.route = .fines }
+            if CommandLine.arguments.contains(where: { $0.hasPrefix("--show-booking") }) { monitor.route = .booking }
             if CommandLine.arguments.contains("--show-checks") { monitor.route = .checks }
             if CommandLine.arguments.contains("--show-verify") { monitor.route = .verify }
             if CommandLine.arguments.contains("--show-sign") { monitor.route = .sign }
@@ -438,6 +442,7 @@ struct LiveView: View {
                                 .padding(.horizontal, 16).padding(.vertical, 10)
                                 .background(Color.orange.opacity(0.1))
                         }
+                        ExpiryBanner(doc: d)
                         DocumentView(doc: d, fromHistory: false)
                     }
                 }
@@ -1621,6 +1626,35 @@ struct HistoryView: View {
             Button(t("Isprazni listu"), role: .destructive) { monitor.clearHistory() }
         } message: {
             Text(t("Svi očitani dokumenti se brišu sa liste i iz ovog Mac-a. Ovo ne može da se vrati."))
+        }
+    }
+}
+
+
+/// An ID card that expires within six months (or has expired) offers the appointment right on the card screen.
+struct ExpiryBanner: View {
+    @EnvironmentObject var monitor: CardMonitor
+    let doc: CardDocument
+
+    private var days: Int? {
+        guard doc.kind == .id, let until = WebCheck.date(doc.expiry) else { return nil }
+        let d = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: until).day ?? 0
+        return d <= 183 ? d : nil
+    }
+
+    var body: some View {
+        if let days {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar.badge.exclamationmark").foregroundStyle(days < 31 ? .orange : Color.brand)
+                Text(t(days < 0 ? "Lična karta je istekla." : days == 0 ? "Lična karta ističe danas." : "Lična karta ističe za \(days) dana."))
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button(t("Zakaži termin")) { monitor.route = .booking }
+                    .buttonStyle(SoftButtonStyle(prominent: true))
+                    .help(t("Termin u policijskoj stanici za novu ličnu kartu, preko eUprave."))
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background((days < 31 ? Color.orange : Color.brand).opacity(0.1))
         }
     }
 }

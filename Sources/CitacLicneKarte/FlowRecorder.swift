@@ -76,21 +76,24 @@ final class FlowLog {
 private final class Recorder: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate {
     let web: WKWebView
     private let log: FlowLog
-    private let names: [String]
+    private var names: [String]
 
     init(log: FlowLog, names: [String]) {
         self.log = log
         self.names = names
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        let names = (try? JSONSerialization.data(withJSONObject: names)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
-        config.userContentController.addUserScript(WKUserScript(source: "window.__eisNames = \(names);\n" + FlowRecorderScript.source,
-                                                                injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        config.userContentController.addUserScript(Self.script(names))
         web = WKWebView(frame: .zero, configuration: config)
         super.init()
         config.userContentController.add(self, name: "rec")
         web.navigationDelegate = self
         web.uiDelegate = self
+    }
+
+    private static func script(_ names: [String]) -> WKUserScript {
+        let list = (try? JSONSerialization.data(withJSONObject: names)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        return WKUserScript(source: "window.__eisNames = \(list);\n" + FlowRecorderScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false)
     }
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -114,6 +117,13 @@ private final class Recorder: NSObject, WKNavigationDelegate, WKUIDelegate, WKSc
         guard space.authenticationMethod == NSURLAuthenticationMethodClientCertificate else { return (.performDefaultHandling, nil) }
         let card = CertificateAutoSelect.cardIdentity()
         log.write(["type": "client-certificate", "host": space.host, "card": card != nil])
+        // At start the card may not have been ready: take the name now, for every page after the login.
+        if names.isEmpty, card != nil {
+            names = FlowRecorder.holderNames()
+            let ucc = web.configuration.userContentController
+            ucc.removeAllUserScripts()
+            ucc.addUserScript(Self.script(names))
+        }
         guard let card else { return (.performDefaultHandling, nil) }
         return (.useCredential, URLCredential(identity: card.identity, certificates: nil, persistence: .forSession))
     }
@@ -246,7 +256,7 @@ enum FlowRecorderScript {
       selects: all('select').map(e => ({ name: e.name || null, id: e.id || null, label: labelOf(e), options: e.options.length, visible: visible(e) })),
       buttons: all('button,input[type=submit],input[type=button],[role=button]').filter(visible).map(b => ({
         text: red(b.innerText || b.value || b.getAttribute('aria-label')), id: b.id || null, type: b.type || null })),
-      links: all('a[href]').filter(visible).map(a => ({ text: red(a.innerText), href: redUrl(a.getAttribute('href')) })).filter(a => a.text).slice(0, 60),
+      links: all('a[href]').filter(visible).map(a => ({ text: a.closest('.egov-user') ? 'IME' : red(a.innerText), href: redUrl(a.getAttribute('href')) })).filter(a => a.text).slice(0, 60),
       captcha: all('img').filter(i => /captcha/i.test(i.id + ' ' + i.className + ' ' + i.src)).map(i => i.id || i.className || 'img').slice(0, 5),
       iframes: all('iframe').map(f => redUrl(f.src || '')),
     };
@@ -260,7 +270,8 @@ enum FlowRecorderScript {
   document.addEventListener('click', (e) => {
     const t = e.target.closest('button,a,input,select,label,[role=button],[role=option],li,td') || e.target;
     // What a person typed or picked is a value: input and select clicks keep only their name.
-    const typed = t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(submit|button)$/i.test(t.type));
+    const account = !!t.closest('.egov-user, [class*=user-name], [class*=username]');
+    const typed = account || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(submit|button)$/i.test(t.type));
     post({ type: 'click', tag: t.tagName.toLowerCase(), id: t.id || null, name: t.getAttribute('name'),
       text: typed ? null : red((t.innerText || t.value || '').slice(0, 60)), cls: (t.className && String(t.className).slice(0, 80)) || null });
   }, true);

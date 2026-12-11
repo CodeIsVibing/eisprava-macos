@@ -151,7 +151,13 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ## Sledeće funkcije
 
-### TODO: zakazivanje lične karte i pasoša (odluka korisnika 11.12.2026)
+### Zakazivanje lične karte i pasoša: izgrađeno u v2.44.0, živi test predstoji (odluka korisnika 11.12.2026)
+
+**Stanje v2.44.0:** `Booking.swift` (motor: skrivena stranica, skripta `BookingScript`, čekanje na XHR odgovore) i `BookingView.swift` (ekrani u temi aplikacije). Ulazi: stavka „Zakazivanje termina“ u bočnoj traci (Moja lična karta) i baner „Zakaži termin“ na ekranu kartice kada lična karta ističe za manje od 6 meseci ili je istekla. Članovi porodice se čuvaju u `zakazivanje-clanovi-porodice.json` (chmod 600), poslednja stanica u UserDefaults `bookingStation`.
+- Probni prolaz bez rezervacije: `EIS_BOOKING_LOG=1 /Applications/eIsprava.app/Contents/MacOS/eIsprava --booking-dry-run` (prijava ličnom karticom, spisak stanica, nacrt zahteva, slobodni termini, pa povlačenje nacrta; ništa se ne rezerviše). `EIS_BOOKING_STATION=<ključ>` bira stanicu, `EIS_BOOKING_SHOW=1` prikazuje skrivenu stranicu.
+- Demo ekrani: `--demo --show-booking=form|calendar|review|done`.
+- Još nije provereno uživo: probni prolaz i stvarno zakazivanje sa korisnikom. Posle toga ukloniti „predstoji“ iz naslova.
+- Ostaje za kasnije: „Moji termini“ sa otkazivanjem i podsetnikom dan pre (Lični), uplatnica sa IPS QR kodom (iznosi i računi tek kad se pouzdano provere).
 
 Termin kod MUP-a se zakazuje iz eIsprave. Korisnik ne vidi stranicu eUprave: usluga eZakazivanje radi skrivena (`HiddenPage`, isti obrazac kao provera kazni), a korisnik vidi samo ekrane aplikacije u njenoj temi.
 

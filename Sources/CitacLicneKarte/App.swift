@@ -17,6 +17,21 @@ struct CitacApp: App {
         // --dump [--full] | --dump-replay file | --dump-anon in out: card snapshot for later development
         if CommandLine.arguments.contains("--dump") { Dump.run(full: CommandLine.arguments.contains("--full")) }
         if CommandLine.arguments.contains("--virtual-compare") { Dump.compare() }
+        // --booking-dry-run: card login, the form for oneself, the calendar; nothing is reserved, the draft is withdrawn.
+        // EIS_BOOKING_STATION=<part of a name> picks the station, EIS_BOOKING_SHOW=1 shows the page, EIS_BOOKING_LOG=1 traces steps.
+        if CommandLine.arguments.contains("--booking-dry-run") {
+            MainActor.assumeIsolated {
+                let app = NSApplication.shared
+                app.setActivationPolicy(.accessory)
+                let session = BookingSession(dryRun: true)
+                let holder = NSWindow(contentRect: NSRect(x: -2000, y: -2000, width: 1, height: 1), styleMask: [.borderless], backing: .buffered, defer: false)
+                holder.contentView = session.web
+                holder.orderBack(nil)
+                objc_setAssociatedObject(app, "eisBooking", session, .OBJC_ASSOCIATION_RETAIN)
+                objc_setAssociatedObject(app, "eisBookingWindow", holder, .OBJC_ASSOCIATION_RETAIN)
+                app.run()
+            }
+        }
         // --record-flow [url]: maps an official service (fields, XHR shapes, no values) before the app drives it unseen
         if let i = CommandLine.arguments.firstIndex(of: "--record-flow") {
             let next = i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : ""

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.44.0 (2026-12-11)
+
+- **Zakazivanje termina za novu ličnu kartu i pasoš.** Nova stavka „Zakazivanje termina“ u delu „Moja lična karta“ zakazuje termin u policijskoj stanici preko eUprave, bez otvaranja ijedne stranice eUprave. Korisnik se prijavljuje ličnom kartom i PIN-om, bira za koga je termin (za sebe i do četiri člana porodice), da li mu treba lična karta, pasoš ili oba, bira stanicu i slobodan termin u kalendaru aplikacije. Aplikacija zatim rezerviše termin i podnosi zahtev, a eUprava šalje potvrdu na mejl. Podaci članova porodice čuvaju se samo na ovom Mac-u, za sledeće zakazivanje. Uz zakazivanje stoji spisak šta se nosi u stanicu.
+- **Upozorenje o isteku lične karte na ekranu kartice.** Kada lična karta ističe za manje od šest meseci ili je već istekla, iznad podataka sa kartice stoji rok i dugme „Zakaži termin“.
+- **Alat za pripremu zakazivanja više ne beleži ime naloga.** Ime prijavljenog korisnika u zaglavlju eUprave sada se maskira i u snimku toka.
+
 ## v2.43.9 (2026-12-11)
 
 - **Alat za pripremu zakazivanja beleži i spiskove koje server šalje kao tekst.** eUprava spisak policijskih stanica i izgled obrasca šalje kao tekst unutar odgovora. Alat `--record-flow` sada i taj tekst rastavlja na delove, i dalje bez vrednosti. Običan rad aplikacije se ne menja.
