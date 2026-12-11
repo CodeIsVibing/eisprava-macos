@@ -397,7 +397,13 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
 
     func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodClientCertificate else { return (.performDefaultHandling, nil) }
-        guard let card = CertificateAutoSelect.cardIdentity() else {
+        // A card put in just now needs a few seconds before its driver publishes the identity.
+        var identity = CertificateAutoSelect.cardIdentity()
+        for _ in 0..<30 where identity == nil {
+            try? await Task.sleep(for: .milliseconds(500))
+            identity = CertificateAutoSelect.cardIdentity()
+        }
+        guard let card = identity else {
             trace("client certificate \(challenge.protectionSpace.host): no card identity")
             fail("Sertifikat sa lične karte nije pronađen. Ubacite ličnu kartu u čitač, sačekajte par sekundi i pokušajte ponovo.")
             return (.cancelAuthenticationChallenge, nil)

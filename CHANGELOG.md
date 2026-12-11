@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.7 (2026-12-11)
+
+- **Prijava pri zakazivanju sačeka tek ubačenu karticu.** Kada se lična karta ubaci neposredno pre prijave, sistemu treba nekoliko sekundi da objavi sertifikat sa nje. Zakazivanje je tada odmah javljalo da sertifikat nije pronađen. Sada čeka do 15 sekundi.
+
 ## v2.44.6 (2026-12-11)
 
 - **Zakazivanje ne staje na ulazu u uslugu.** Obrazac usluge se posle otvaranja sam još jednom prijavljuje i pri tome učita novu stranicu. Ako se to desilo dok je aplikacija čekala odgovor stare stranice, čekala je zauvek. Sada svaki korak ima rok od minut i po, posle kog se ponavlja na novoj stranici.
