@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.2 (2026-12-11)
+
+- **Zakazivanje pronalazi prijavu na eUpravi.** Link „Prijava“ na eUpravi nalazi se u padajućem meniju „Moja eUprava“, pa ga zakazivanje nije videlo i javljalo je da dugme za prijavu nije pronađeno. Sada prvo otvara taj meni.
+
 ## v2.44.1 (2026-12-11)
 
 - **Probni prolaz zakazivanja vidi dugme za prijavu.** U režimu `--booking-dry-run` skrivena stranica eUprave bila je široka jednu tačku, pa je dobila izgled za telefon i dugme „Prijava“ se sakrilo u meni. Sada ima istu širinu kao u aplikaciji. Zakazivanje u samoj aplikaciji se ne menja.

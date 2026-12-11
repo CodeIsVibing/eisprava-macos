@@ -533,6 +533,7 @@ enum BookingScript {
     while (Date.now() - t0 < ms) { try { const v = fn(); if (v) return v; } catch (e) {} await sleep(150); }
     return null;
   };
+  const anyText = (sel, texts) => [...document.querySelectorAll(sel)].find(e => texts.includes(norm(e.textContent)));
   const byText = (sel, texts) => [...document.querySelectorAll(sel)].find(e => visible(e) && texts.includes(norm(e.innerText || e.value)));
   const click = (e) => {
     e.scrollIntoView({ block: 'center' });
@@ -574,12 +575,19 @@ enum BookingScript {
     async loginState() {
       await waitFor(() => document.body && document.readyState !== 'loading', 10000);
       dismiss();
-      const user = await waitFor(() => document.querySelector('.egov-user') || byText('a', ['Пријава', 'Prijava']), 15000);
+      const user = await waitFor(() => document.querySelector('.egov-user') || anyText('a', ['Пријава', 'Prijava']), 15000);
       return user && user.classList && user.classList.contains('egov-user') ? 'in' : 'out';
     },
     async startLogin() {
       dismiss();
-      const a = await waitFor(() => byText('a', ['Пријава', 'Prijava']), 10000);
+      // The login link sits in the "Moja eUprava" dropdown: open it, or click the hidden link directly.
+      const login = ['Пријава', 'Prijava'];
+      let a = byText('a', login);
+      if (!a) {
+        const menu = await waitFor(() => byText('a, button', ['Моја еУправа', 'Moja eUprava']), 10000);
+        if (menu) { click(menu); a = await waitFor(() => byText('a', login), 4000); }
+      }
+      a = a || anyText('a', login);
       if (!a) return 'no-login-link';
       click(a); return 'ok';
     },
