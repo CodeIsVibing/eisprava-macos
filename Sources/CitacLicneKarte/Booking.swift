@@ -160,6 +160,8 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     private var serviceRequested = false
     private var serviceOpened = false
     private var task: Task<Void, Never>?
+    /// Set while the draft is withdrawn: pages that load meanwhile are not driven.
+    private var withdrawing = false
     private let dryRun: Bool
     private static let log = ProcessInfo.processInfo.environment["EIS_BOOKING_LOG"] != nil
 
@@ -304,6 +306,7 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     private func advance() async {
         guard let url = web.url, let host = url.host else { return }
         trace("page \(host)\(url.path)")
+        guard !withdrawing else { return }
         if host == "prijava.eid.gov.rs", url.path.contains("login.do") {
             loginAttempts += 1
             // A second login page means the first try did not pass (wrong PIN, card removed): stop, never loop on the PIN.
@@ -505,7 +508,22 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     func discard() {
         guard !booked else { return }
         let keep = self
-        Task { _ = await keep.run("return await window.__eisBook.discard();") }
+        Task { _ = await keep.withdrawDraft() }
+    }
+
+    /// "Odustani" exists only on the service form, not on the calendar: step back to the form first.
+    private func withdrawDraft() async -> String {
+        withdrawing = true
+        if web.url?.path.hasPrefix("/zakazivanje") == true, web.canGoBack {
+            web.goBack()
+            for _ in 0..<30 {
+                try? await Task.sleep(for: .milliseconds(500))
+                if !web.isLoading, web.url?.path.hasPrefix("/zakazivanje") == false { break }
+            }
+        }
+        let r = await run("return await window.__eisBook.discard();")
+        trace("withdraw draft \(r)")
+        return r
     }
 
     private func fail(_ why: String) {
@@ -526,7 +544,7 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
 
     private func dryRunCalendar() async {
         print("days with free slots:", days.count, "| slots:", days.map(\.slots.count))
-        let r = await run("return await window.__eisBook.discard();")
+        let r = await withdrawDraft()
         print("draft withdrawn:", r)
         exit(0)
     }
@@ -709,12 +727,9 @@ enum BookingScript {
       return ok ? 'ok' : 'no-confirmation';
     },
     async discard() {
-      const cancel = byText('button', ['Одустани', 'Odustani']);
+      const cancel = await waitFor(() => byText('button', ['Одустани', 'Odustani']), 8000);
       if (!cancel) return 'nothing';
       click(cancel);
-      await sleep(1500);
-      const again = byText('button', ['Одустани', 'Odustani']);
-      if (again && location.host === 'servicegenerator.euprava.gov.rs' && location.pathname.startsWith('/zahtev')) { click(again); await sleep(800); }
       const yes = await waitFor(() => byText('button', ['Да', 'Da']), 6000);
       if (yes) { click(yes); return 'ok'; }
       return 'no-confirm';

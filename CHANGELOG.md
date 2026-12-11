@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.5 (2026-12-11)
+
+- **Napušten nacrt zahteva se povlači i sa kalendara.** Kada korisnik pogleda slobodne termine i izađe bez zakazivanja, aplikacija povlači nacrt zahteva na eUpravi. Dugme „Odustani“ postoji samo na obrascu usluge, pa sa kalendara povlačenje nije radilo i nacrt je ostajao u „Moje aktivnosti“. Sada se aplikacija prvo vrati na obrazac.
+
 ## v2.44.4 (2026-12-11)
 
 - **Prijava ličnom kartom pri zakazivanju se ne zaustavlja posle PIN-a.** Skrivena stranica eUprave se ne vidi na ekranu, pa ju je sistem uspavljivao posle nekoliko sekundi. Dok korisnik kuca PIN, prođe baš toliko, i prijava je stala bez greške. Sada stranica zakazivanja ostaje budna. Vreme za prijavu od 120 sekundi računa se tek od trenutka kada se zatraži PIN.
