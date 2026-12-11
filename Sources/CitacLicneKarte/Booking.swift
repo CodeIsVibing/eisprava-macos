@@ -562,16 +562,30 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             trace("day \(d)")
             guard d.hasPrefix("ok") else { resolve(w, (0, "")); fail("Kalendar na eUpravi se promenio, pa termin nije zakazan (\(d))."); return }
             pageMonth = target
-            _ = await wait(w)
+            let (_, shown) = await wait(w)
+            // The page loaded the slots around the day clicked: the chosen slot must be among them and still free.
+            guard Booking.days(shown).contains(where: { cal.isDate($0.date, inSameDayAs: slot.day) && $0.slots.contains { $0.start == slot.start } }) else {
+                fail("Termin \(slot.label) više nije slobodan na eUpravi, pa nije zakazan. Izaberite drugi.")
+                return
+            }
             let reserved = expect { m, u in m == "POST" && u.contains("/zakazivanje/api/Appointments") }
-            let r = await run("return await window.__eisBook.reserve(label);", ["label": slot.label])
+            let f = DateFormatter()
+            f.calendar = cal
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = "yyyy-MM-dd"
+            let r = await run("return await window.__eisBook.reserve(label, day, start);", ["label": slot.label, "day": f.string(from: slot.day), "start": slot.start])
             trace("reserve \(r)")
             guard r == "ok" else {
                 resolve(reserved, (0, ""))
                 fail("Na eUpravi termin \(slot.label) nije pronađen, pa nije zakazan. Izaberite drugi termin ili pokušajte ponovo.")
                 return
             }
-            let (status, _) = await wait(reserved)
+            let (status, answer) = await wait(reserved)
+            if status == 0, answer.hasPrefix("blocked") {
+                trace("reservation \(answer)")
+                fail("Rezervacija je zaustavljena pre slanja: eUprava bi zakazala drugo vreme ili dan. Ništa nije zakazano.")
+                return
+            }
             guard status == 201 || status == 200 else { fail("eUprava nije rezervisala termin (\(status)). Izaberite drugi."); return }
             booked = true
             step = .working("Podnosim zahtev…")
@@ -652,8 +666,29 @@ enum BookingScript {
   const XH = XMLHttpRequest.prototype.setRequestHeader;
   XMLHttpRequest.prototype.open = function (m, u) { this.__eis = { method: String(m).toUpperCase(), url: u, headers: {} }; return XO.apply(this, arguments); };
   XMLHttpRequest.prototype.setRequestHeader = function (k, v) { if (this.__eis) this.__eis.headers[k] = v; return XH.apply(this, arguments); };
-  XMLHttpRequest.prototype.send = function () {
+  // The reservation is checked before it leaves: a request for another time or day than the person chose
+  // is never sent. Dates arrive as a number: epoch milliseconds or seconds, or yyyymmdd.
+  const dayOf = (v) => {
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+    const n = +v; if (!isFinite(n) || n <= 0) return null;
+    const pad = (x) => String(x).padStart(2, '0');
+    if (n >= 19000101 && n <= 21001231) return String(n).slice(0, 4) + '-' + String(n).slice(4, 6) + '-' + String(n).slice(6, 8);
+    const d = new Date(n > 1e11 ? n : n * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  };
+  XMLHttpRequest.prototype.send = function (payload) {
     const i = this.__eis || {};
+    if (i.method === 'POST' && /\/zakazivanje\/api\/Appointments(\?|$)/.test(i.url || '') && window.__eisExpect) {
+      const e = window.__eisExpect;
+      let b = null; try { b = JSON.parse(payload); } catch (x) {}
+      const time = b && String(b.appointmentTime || '');
+      const day = b && dayOf(b.appointmentDate);
+      if (!b || !time.startsWith(e.start) || day !== e.day) {
+        post({ method: 'POST', url: new URL(i.url, location.href).href, status: 0,
+               body: 'blocked time=' + time + ' want=' + e.start + ' day=' + day + ' want=' + e.day + ' dateType=' + (b ? typeof b.appointmentDate + String(b.appointmentDate).length : 'none') });
+        return;
+      }
+    }
     // The page's own request for free slots: fetchDays repeats it for another week, with the same headers.
     if (i.method === 'GET' && /\/zakazivanje\/api\/Appointments\?/.test(i.url || '') && !i.own) window.__eisAppt = { url: new URL(i.url, location.href).href, headers: i.headers };
     if (watch.test(i.url || '')) this.addEventListener('loadend', () => {
@@ -826,29 +861,33 @@ enum BookingScript {
       if (!b) return 'no-day';
       click(b); return (now ? 'ok' : 'ok-by-count') + ' shown=' + now + ' steps=' + steps;
     },
-    async reserve(label) {
+    async reserve(label, day, start) {
+      window.__eisExpect = { day, start };
       // "10:30-10:45", "10:30 - 10:45" and "10:30–10:45" are the same slot.
       const key = (t) => norm(t).replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, '');
       const want = key(label);
-      // Two layouts seen: a list of p.duration ("08:00-08:30") for the day clicked, and a grid of
-      // .slot-cell.available ("Закажи 08:30-09:00"). A grid cell is taken only when it is the one cell with
-      // this time, so a slot of another day in the grid is never booked by mistake.
+      // Two layouts seen: a list of p.duration ("08:00-08:30") for the day clicked, and a time grid
+      // (div.hour-cell rows, .slot-cell cells whose text "Закажи 08:30-09:00" shows on hover). The grid starts
+      // with the day clicked, so the cell is the leftmost one with this time; the request check above
+      // stops anything else.
       const find = () => {
         const list = [...document.querySelectorAll('p.duration')].find(e => visible(e) && key(e.innerText) === want);
         if (list) return list;
-        const cells = [...document.querySelectorAll('.slot-cell.available, [class*=slot-cell][class*=available]')]
-          .filter(e => visible(e) && key(e.innerText).endsWith(want));
-        return cells.length === 1 ? cells[0] : null;
+        const cells = [...document.querySelectorAll('[class*=slot-cell]')]
+          .filter(e => visible(e) && /available/.test(e.className) && key(e.textContent).endsWith(want));
+        cells.sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left || x.getBoundingClientRect().top - y.getBoundingClientRect().top);
+        return cells[0] || null;
       };
       const p = await waitFor(find, 12000);
       if (!p) {
-        // Times and class names only, for the log: which elements show times on this page.
-        const leaves = [...document.querySelectorAll('body *')].filter(e => !e.children.length && visible(e) && /\d{1,2}:\d{2}/.test(e.innerText || ''));
+        // Times and class names only, for the log.
+        const all = [...document.querySelectorAll('[class*=slot-cell]')].filter(visible);
+        const av = all.filter(e => /available/.test(e.className));
         const kinds = {};
-        for (const e of leaves) { const k = e.tagName.toLowerCase() + '.' + String(e.className || '').trim().replace(/\s+/g, '.') + '<' + String((e.parentElement && e.parentElement.className) || '').trim().replace(/\s+/g, '.'); kinds[k] = (kinds[k] || 0) + 1; }
-        const sample = leaves.slice(0, 4).map(e => key(e.innerText).replace(/[^\d:\-]/g, '')).join(',');
+        for (const e of all) { const k = String(e.className).trim().replace(/\s+/g, '.'); kinds[k] = (kinds[k] || 0) + 1; }
+        const sample = av.slice(0, 3).map(e => key(e.textContent).replace(/[^\d:\-]/g, '')).join(',');
         const days = [...document.querySelectorAll('button.day')].filter(b => visible(b) && /activ|select/i.test(b.className)).map(b => norm(b.innerText)).join(',');
-        return 'no-slot day=' + (days || 'none') + ' kinds=' + JSON.stringify(kinds).slice(0, 600) + ' sample=' + sample;
+        return 'no-slot day=' + (days || 'none') + ' cells=' + all.length + ' available=' + av.length + ' kinds=' + JSON.stringify(kinds).slice(0, 400) + ' sample=' + sample;
       }
       click(p);   // the element the person clicks in the recordings; the click bubbles to its handler
       const z = await waitFor(() => document.querySelector('button.green-button') || byText('button', ['Закажи', 'Zakaži']), 8000);

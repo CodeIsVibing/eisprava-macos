@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.45.4 (2026-12-12)
+
+- **Zakazivanje bira termin i iz mreže termina na eUpravi.** Kada eUprava prikazuje slobodne termine kao mrežu po danima, ćelije nemaju ispisano vreme dok se preko njih ne pređe mišem. Aplikacija sada termin pronalazi po vremenu u ćeliji i bira kolonu izabranog dana.
+- **Rezervacija se proverava pre slanja.** Pre nego što zahtev za rezervaciju ode eUpravi, aplikacija proverava da su dan i vreme u njemu baš oni koje ste izabrali. Ako se ne poklapaju, zahtev se ne šalje i ništa nije zakazano.
+- **Termin koji se u međuvremenu popunio se ne zakazuje.** Pre izbora termina aplikacija proverava da je on i dalje slobodan na eUpravi.
+
 ## v2.45.3 (2026-12-12)
 
 - **Zakazivanje prepoznaje i drugi izgled kalendara na eUpravi.** eUprava slobodne termine prikazuje ili kao spisak za izabrani dan, ili kao mrežu termina za više dana. Aplikacija sada prepoznaje oba. Termin iz mreže bira samo kada je na stranici jedini sa tim vremenom, da ne bi zakazala pogrešan dan.
