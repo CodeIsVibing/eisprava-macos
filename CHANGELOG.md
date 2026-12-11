@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.45.2 (2026-12-12)
+
+- **Zakazivanje prepoznaje termin i kada ga eUprava ispisuje drugačije.** Termin „10:30-10:45“ se pronalazi i kada stranica ima razmake ili drugu vrstu crte. Ako termin ipak nije pronađen, poruka to tako i kaže, umesto da javi da termin više nije slobodan.
+- **Izbor datuma učitava nedelju jednom.** Kalendar za izbor datuma je slao dva ista zahteva eUpravi.
+
 ## v2.45.1 (2026-12-12)
 
 - **Lična karta je odmah spremna za prijavu kada se ubaci.** Pri svakom pokretanju aplikacija je ponovo prijavljivala svoj drajver kartice sistemu, a sistem je na to gasio drajver koji radi. Kada se kartica ubaci dok je aplikacija zatvorena, aplikacija se sama otvori, pa se drajver gasio baš dok je čitao karticu. Prijava ličnom kartom na eUpravu, zakazivanje i potpis u pregledaču tada nisu videli sertifikat dok se kartica ne izvadi i vrati. Sada aplikacija prijavljuje drajver samo kada nije već prijavljen.

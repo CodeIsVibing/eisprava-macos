@@ -520,7 +520,9 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     /// so a week of full days loads too and the page's own calendar stays where it is.
     func showWeek(_ monday: Date) {
         let start = Booking.monday(of: monday)
-        guard start >= Booking.monday(of: Date()) else { return }
+        guard start >= Booking.monday(of: Date()), !(loadingDays && start == weekStart) else { return }
+        weekStart = start
+        loadingDays = true   // set now: a second call in the same moment (the date picker sends two) is dropped
         Task { await loadWeek(start) }
     }
 
@@ -564,7 +566,11 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             let reserved = expect { m, u in m == "POST" && u.contains("/zakazivanje/api/Appointments") }
             let r = await run("return await window.__eisBook.reserve(label);", ["label": slot.label])
             trace("reserve \(r)")
-            guard r == "ok" else { resolve(reserved, (0, "")); fail("Termin \(slot.label) više nije slobodan. Izaberite drugi."); return }
+            guard r == "ok" else {
+                resolve(reserved, (0, ""))
+                fail("Na eUpravi termin \(slot.label) nije pronađen, pa nije zakazan. Izaberite drugi termin ili pokušajte ponovo.")
+                return
+            }
             let (status, _) = await wait(reserved)
             guard status == 201 || status == 200 else { fail("eUprava nije rezervisala termin (\(status)). Izaberite drugi."); return }
             booked = true
@@ -818,11 +824,20 @@ enum BookingScript {
       const first = all.findIndex(b => norm(b.innerText) === '1');
       const b = all.slice(Math.max(0, first)).find(b => norm(b.innerText) === String(day) && !b.disabled);
       if (!b) return 'no-day';
-      click(b); return now ? 'ok' : 'ok-by-count';
+      click(b); return (now ? 'ok' : 'ok-by-count') + ' shown=' + now + ' steps=' + steps;
     },
     async reserve(label) {
-      const p = await waitFor(() => [...document.querySelectorAll('p.duration')].find(e => visible(e) && norm(e.innerText) === label), 8000);
-      if (!p) return 'no-slot';
+      // "10:30-10:45", "10:30 - 10:45" and "10:30–10:45" are the same slot.
+      const key = (t) => norm(t).replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, '');
+      const want = key(label);
+      const p = await waitFor(() => [...document.querySelectorAll('p.duration')].find(e => visible(e) && key(e.innerText) === want), 8000);
+      if (!p) {
+        // Times and day numbers only, for the log: what the page shows instead.
+        const seen = [...document.querySelectorAll('p.duration')].filter(visible).map(e => key(e.innerText)).slice(0, 8).join(',');
+        const days = [...document.querySelectorAll('button.day')].filter(b => visible(b) && /select|activ|chosen|current/i.test(b.className))
+          .map(b => norm(b.innerText) + '[' + b.className + ']').join(',');
+        return 'no-slot slots=' + (seen || 'none') + ' day=' + (days || 'none');
+      }
       click(p.closest('button, [role=button], .time-slot, div') || p);
       const z = await waitFor(() => document.querySelector('button.green-button') || byText('button', ['Закажи', 'Zakaži']), 8000);
       if (!z) return 'no-confirm';
