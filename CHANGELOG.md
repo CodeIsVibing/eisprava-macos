@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.43.9 (2026-12-11)
+
+- **Alat za pripremu zakazivanja beleži i spiskove koje server šalje kao tekst.** eUprava spisak policijskih stanica i izgled obrasca šalje kao tekst unutar odgovora. Alat `--record-flow` sada i taj tekst rastavlja na delove, i dalje bez vrednosti. Običan rad aplikacije se ne menja.
+
 ## v2.43.8 (2026-12-11)
 
 - **Alat za pripremu zakazivanja termina za ličnu kartu i pasoš.** Pre nego što aplikacija nauči da sama zakazuje termin kod MUP-a, treba videti kako usluga na eUpravi izgleda iznutra. Novi režim `--record-flow` otvara eUpravu u posebnom prozoru, gde se korisnik prijavljuje ličnom kartom i prolazi kroz zakazivanje. Aplikacija beleži samo raspored stranica: koja polja i dugmad postoje i kakav oblik imaju odgovori servera. Lične podatke ne beleži: imena, brojeve i ono što korisnik ukuca maskira, a snimak ostaje samo na ovom Mac-u. Običan rad aplikacije se ne menja.

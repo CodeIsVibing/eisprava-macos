@@ -177,7 +177,11 @@ enum FlowRecorderScript {
     if (v === null) return null;
     if (typeof v === 'boolean') return 'bool';
     if (typeof v === 'number') return 'num';
-    if (typeof v === 'string') return 'str' + (v.length ? ':' + v.length : ':0');
+    if (typeof v === 'string') {
+      // Some services send JSON inside a string (station lists, form configuration): shape it too.
+      if (v.length > 20 && /^\s*[\[{]/.test(v)) { try { return { jsonString: shape(JSON.parse(v), d + 1) }; } catch (e) {} }
+      return 'str' + (v.length ? ':' + v.length : ':0');
+    }
     if (d > 6) return '…';
     if (Array.isArray(v)) return v.length ? { array: v.length, item: shape(v[0], d + 1) } : { array: 0 };
     if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 60)) o[red(k)] = shape(v[k], d + 1); return o; }
