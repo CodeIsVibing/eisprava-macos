@@ -17,6 +17,12 @@ struct CitacApp: App {
         // --dump [--full] | --dump-replay file | --dump-anon in out: card snapshot for later development
         if CommandLine.arguments.contains("--dump") { Dump.run(full: CommandLine.arguments.contains("--full")) }
         if CommandLine.arguments.contains("--virtual-compare") { Dump.compare() }
+        // --record-flow [url]: maps an official service (fields, XHR shapes, no values) before the app drives it unseen
+        if let i = CommandLine.arguments.firstIndex(of: "--record-flow") {
+            let next = i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : ""
+            let url = next.hasPrefix("http") ? URL(string: next) : URL(string: "https://euprava.gov.rs/")
+            MainActor.assumeIsolated { FlowRecorder.run(url: url ?? URL(string: "https://euprava.gov.rs/")!) }
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--dump-replay"), i + 1 < CommandLine.arguments.count { Dump.replay(CommandLine.arguments[i + 1]) }
         if let i = CommandLine.arguments.firstIndex(of: "--dump-anon"), i + 2 < CommandLine.arguments.count { Dump.anonymizeFile(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2]) }
         if let i = CommandLine.arguments.firstIndex(of: "--sign-pdf-with-key"), i + 5 < CommandLine.arguments.count { SignCLI.run(Array(CommandLine.arguments[(i + 1)...])) }

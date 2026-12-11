@@ -151,6 +151,27 @@ Ideja korisnika: sistem koji svakog dana uzima nove firme iz javnih registara i 
 
 ## Sledeće funkcije
 
+### TODO: zakazivanje lične karte i pasoša (odluka korisnika 11.12.2026)
+
+Termin kod MUP-a se zakazuje iz eIsprave. Korisnik ne vidi stranicu eUprave: usluga eZakazivanje radi skrivena (`HiddenPage`, isti obrazac kao provera kazni), a korisnik vidi samo ekrane aplikacije u njenoj temi.
+
+- Prijava, tri načina: **lična karta** (preporučeno; skrivena stranica dobija sertifikat sa kartice preko `cardIdentity()` iz System.swift kao odgovor na zahtev za klijentski sertifikat, PIN ide kroz drajver), ConsentID (korisničko ime u aplikaciji, odobrenje na telefonu) ili korisničko ime i lozinka eID naloga (proveriti da li eZakazivanje prima ovaj niži nivo). Na Android-u kartica u web view-u nije izvesna, tamo ConsentID ili lozinka.
+- Tok: prijava → za koga (ja ili član porodice, do 4) → lična karta ili pasoš → mesto (policijska uprava ili stanica) → slobodni termini u kalendaru aplikacije → potvrda.
+- eUprava nema javni API. Pre izrade snimiti stvarni tok na nalogu korisnika (polja, XHR odgovori), do poslednjeg koraka bez potvrde ili sa otkazivanjem termina.
+- **Snimač toka (v2.43.8):** `/Applications/eIsprava.app/Contents/MacOS/eIsprava --record-flow [adresa]` (podrazumevano euprava.gov.rs) otvara vidljiv prozor u kom se korisnik prijavljuje (i ličnom kartom: stranica dobija sertifikat sa kartice) i prolazi kroz uslugu. Beleži samo strukturu: polja (name, id, labela), dugmad, naslove, adrese i oblik XHR/fetch odgovora (ključevi i tipovi). Vrednosti, cifre od 3 i više i ime vlasnika kartice se maskiraju; tekst koji korisnik ukuca ili izabere se ne beleži. Fajl: `~/Documents/eIsprava snimci tokova/tok <vreme>.jsonl` (chmod 600), ništa se ne šalje. Snimati zakazivanje samo za sebe, bez članova porodice. Isti alat služi za svaku buduću skrivenu uslugu.
+- Ako eUprava promeni stranicu, aplikacija javlja da je usluga privremeno nedostupna. Popraviti skriptu.
+- Lozinka se ne čuva. Korisničko ime se pamti kao kod ePoreza.
+- Paket (odluka korisnika 11.12.2026): **besplatno** je rok važenja na ekranu kartice, dugme „Zakaži termin“, zakazivanje za sebe i za članove porodice (do 4, sa sačuvanim podacima), spisak šta se nosi i uplatnica za takse sa IPS QR kodom (ako iznosi i računi mogu pouzdano da se dobiju); **Lični** su podsetnici sa radnjom (klik vodi na zakazivanje) i „Moji termini“ sa podsetnikom dan pre.
+
+### TODO: nadzor skrivenih stranica (odluka korisnika 11.12.2026)
+
+Kada državna stranica koju aplikacija koristi skrivena (kazne, provere, ePorezi, eUprava, zakazivanje i sve buduće) promeni izgled, vlasniku stiže mejl na vreme.
+
+- **Izveštaj iz aplikacije:** kada skrivena stranica ne odgovori kako treba (nema polja, nepoznat odgovor, istek vremena), aplikacija sama šalje izveštaj na Worker, a Worker mejl na TO. Sadržaj: usluga, korak, adresa stranice, HTTP status, koje polje ili odgovor nedostaje, nazivi i id polja koje stranica sada ima, verzija aplikacije i sistema. **Bez ličnih podataka** (ime, JMBG, broj dokumenta, vrednosti polja se nikad ne šalju). Najviše jedan mejl po usluzi i verziji dnevno.
+- **Dnevna provera bez korisnika:** Worker sa Cron Trigger-om (besplatno) jednom dnevno otvori javne stranice i proveri da li i dalje imaju očekivana polja, skripte i adrese API-ja. Kod promene šalje mejl sa razlikom. Stranice iza prijave (eZakazivanje, eUprava posle prijave) ovako ne mogu da se provere, za njih važi samo izveštaj iz aplikacije. Sajtovi iza Cloudflare zaštite mogu da odbiju Worker; to se vidi na prvoj proveri.
+- Svaka skrivena usluga dobija opis očekivanog (polja, odgovori) na jednom mestu, da i aplikacija i Worker proveravaju isto.
+- Deploy Worker-a pokreće korisnik (`npx wrangler@4 deploy` iz worker/).
+
 ### Podsetnici pre isteka: urađeno u v2.43.0
 
 `CardReminders` (Checks.swift, UserDefaults `cardReminders`): lična karta 60 i 14 dana, zdravstvena 30 i 7 dana pre isteka kartice; id obaveštenja `id-expiry-…` / `card-expiry-…` + broj dana (šema lične karte iz v2.41.0 zadržana, `adopt` ih uvodi u spisak). Registracije vozila ostaju u `RegistrationReminders`, uz nazive (`registrationUntilLabels`) od v2.43.0. `SavedReminders` na dnu ekrana „Provere“ prikazuje sve i uklanja ih.
