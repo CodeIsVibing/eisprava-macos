@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.44.6 (2026-12-11)
+
+- **Zakazivanje ne staje na ulazu u uslugu.** Obrazac usluge se posle otvaranja sam još jednom prijavljuje i pri tome učita novu stranicu. Ako se to desilo dok je aplikacija čekala odgovor stare stranice, čekala je zauvek. Sada svaki korak ima rok od minut i po, posle kog se ponavlja na novoj stranici.
+
 ## v2.44.5 (2026-12-11)
 
 - **Napušten nacrt zahteva se povlači i sa kalendara.** Kada korisnik pogleda slobodne termine i izađe bez zakazivanja, aplikacija povlači nacrt zahteva na eUpravi. Dugme „Odustani“ postoji samo na obrascu usluge, pa sa kalendara povlačenje nije radilo i nacrt je ostajao u „Moje aktivnosti“. Sada se aplikacija prvo vrati na obrazac.

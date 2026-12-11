@@ -241,13 +241,27 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     // MARK: Page driving
 
     /// Runs one helper of `BookingScript` in the page and returns its answer as text.
-    private func run(_ js: String, _ args: [String: Any] = [:]) async -> String {
-        do {
-            let r = try await web.callAsyncJavaScript(js, arguments: args, in: nil, contentWorld: .page)
-            return (r as? String) ?? (r.map { "\($0)" } ?? "")
-        } catch {
-            trace("js error \(error.localizedDescription)")
-            return "error"
+    /// A page that navigates away mid-call (the service form signs in by itself) can leave the call without
+    /// any answer: after `timeout` seconds it counts as "error", so the step is retried on the new page.
+    private func run(_ js: String, _ args: [String: Any] = [:], timeout: Double = 90) async -> String {
+        final class Once { var done = false }
+        let once = Once()
+        return await withCheckedContinuation { (c: CheckedContinuation<String, Never>) in
+            let finish = { (r: String) in
+                guard !once.done else { return }
+                once.done = true
+                c.resume(returning: r)
+            }
+            web.callAsyncJavaScript(js, arguments: args, in: nil, in: .page) { [weak self] result in
+                switch result {
+                case .success(let v): finish((v as? String) ?? "\(v)")
+                case .failure(let e): self?.trace("js error \(e.localizedDescription)"); finish("error")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in
+                if !once.done { self?.trace("js timeout") }
+                finish("error")
+            }
         }
     }
 
