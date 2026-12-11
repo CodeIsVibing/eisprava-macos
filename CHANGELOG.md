@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.45.5 (2026-12-12)
+
+- **Zahtev se podnosi i posle rezervacije termina.** Kada eUprava rezerviše termin, ona ponovo učita stranicu zahteva. Aplikacija je poslednji korak, podnošenje zahteva, počinjala na stranici koja se upravo zamenjivala, pa je ostajala na poruci „Podnosim zahtev…“ i na kraju javljala da zahtev nije podnet. Sada sačeka novu stranicu i tek onda podnosi zahtev.
+
 ## v2.45.4 (2026-12-12)
 
 - **Zakazivanje bira termin i iz mreže termina na eUpravi.** Kada eUprava prikazuje slobodne termine kao mrežu po danima, ćelije nemaju ispisano vreme dok se preko njih ne pređe mišem. Aplikacija sada termin pronalazi po vremenu u ćeliji i bira kolonu izabranog dana.

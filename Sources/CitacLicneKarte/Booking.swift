@@ -589,6 +589,13 @@ final class BookingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
             guard status == 201 || status == 200 else { fail("eUprava nije rezervisala termin (\(status)). Izaberite drugi."); return }
             booked = true
             step = .working("Podnosim zahtev…")
+            // After the reservation eUprava loads the request page again (zahtev-za-uslugu): the old page and any
+            // script on it are gone, so the next step waits for the new page.
+            for _ in 0..<60 {
+                try? await Task.sleep(for: .milliseconds(500))
+                if !web.isLoading, web.url?.path.hasPrefix("/zahtev-za-uslugu") == true { break }
+            }
+            trace("request page \(web.url?.path ?? "none") loading=\(web.isLoading)")
             let sent = expect { m, u in m == "POST" && u.contains("/send-request") }
             let s = await run("return await window.__eisBook.submit();")
             trace("submit \(s)")
