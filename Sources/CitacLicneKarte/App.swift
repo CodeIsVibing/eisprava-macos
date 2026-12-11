@@ -25,7 +25,10 @@ struct CitacApp: App {
                 app.setActivationPolicy(.accessory)
                 let session = BookingSession(dryRun: true)
                 let holder = NSWindow(contentRect: NSRect(x: -2000, y: -2000, width: 1, height: 1), styleMask: [.borderless], backing: .buffered, defer: false)
-                holder.contentView = session.web
+                // The page keeps its 1280 pt desktop layout inside a 1x1 box, as HiddenPage does in the app;
+                // a 1x1 web view would get the mobile layout, where the login link hides in a menu.
+                holder.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+                holder.contentView?.addSubview(session.web)
                 holder.orderBack(nil)
                 objc_setAssociatedObject(app, "eisBooking", session, .OBJC_ASSOCIATION_RETAIN)
                 objc_setAssociatedObject(app, "eisBookingWindow", holder, .OBJC_ASSOCIATION_RETAIN)
