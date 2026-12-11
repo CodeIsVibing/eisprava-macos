@@ -376,23 +376,38 @@ enum TokenDriverRegistration {
     static var appex: String { Bundle.main.bundlePath + "/Contents/PlugIns/CitacToken.appex" }
 
     /// Registers the bundled card driver for the current user, so Safari, Chrome and Brave see the ID card.
+    /// Only when macOS does not already list this very driver: registering again makes LaunchServices stop
+    /// the running driver, and the card watcher opens the app the moment a card goes in, so the driver was
+    /// stopped while reading that card and its certificate never appeared until the card went in again.
     static func register() {
         guard FileManager.default.fileExists(atPath: appex) else { return }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
-        p.arguments = ["-a", appex]
-        try? p.run()
+        DispatchQueue.global(qos: .utility).async {
+            guard !isCurrent() else { return }
+            _ = pluginkit(["-a", appex])
+        }
     }
 
     /// True when macOS lists the driver as a smart card extension.
-    static func isRegistered() -> Bool {
+    static func isRegistered() -> Bool { pluginkit(["-m", "-i", id]).contains(id) }
+
+    /// True when the registered driver is the one in this app, in this version.
+    static func isCurrent() -> Bool {
+        let out = pluginkit(["-m", "-v", "-i", id])
+        let info = NSDictionary(contentsOfFile: appex + "/Contents/Info.plist")
+        let versions = ["CFBundleShortVersionString", "CFBundleVersion"].compactMap { info?[$0] as? String }
+        return out.contains(appex) && versions.contains { out.contains("(\($0))") }
+    }
+
+    private static func pluginkit(_ args: [String]) -> String {
         let p = Process(), out = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
-        p.arguments = ["-m", "-i", id]
+        p.arguments = args
         p.standardOutput = out
-        guard (try? p.run()) != nil else { return false }
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return "" }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
-        return String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).contains(id)
+        return String(decoding: data, as: UTF8.self)
     }
 }
 

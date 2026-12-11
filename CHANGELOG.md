@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.45.1 (2026-12-12)
+
+- **Lična karta je odmah spremna za prijavu kada se ubaci.** Pri svakom pokretanju aplikacija je ponovo prijavljivala svoj drajver kartice sistemu, a sistem je na to gasio drajver koji radi. Kada se kartica ubaci dok je aplikacija zatvorena, aplikacija se sama otvori, pa se drajver gasio baš dok je čitao karticu. Prijava ličnom kartom na eUpravu, zakazivanje i potpis u pregledaču tada nisu videli sertifikat dok se kartica ne izvadi i vrati. Sada aplikacija prijavljuje drajver samo kada nije već prijavljen.
+
 ## v2.45.0 (2026-12-11)
 
 - **Kalendar zakazivanja po nedeljama.** Slobodni termini se prikazuju za jednu radnu nedelju, uvek od ponedeljka do petka. Dugmad „Prethodna nedelja“ i „Sledeća nedelja“ menjaju nedelju, a klik na datum u sredini otvara kalendar u kome se bira bilo koji dan, pa se prikaže njegova nedelja. Dan bez slobodnog termina je posivljen i ne može da se izabere. Ranije je „Sledeći dani“ posle niza popunjenih dana vraćao na početak, pa se nije moglo dalje.
