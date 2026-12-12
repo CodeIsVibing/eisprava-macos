@@ -300,6 +300,7 @@ struct CardReader {
 
     /// Files have the ID card layout: 2-byte file id, 2-byte body length (little-endian), simple TLV.
     /// The card answers 6700 to a read past the end, so only the exact length is asked for.
+    /// Returns header and body: the MUP signatures hash both.
     private func readWeaponFile(_ fid: UInt8) async throws -> [UInt8] {
         guard APDU.ok(try await io.transmit(APDU.build(0x00, 0xA4, 0x00, 0x00, data: [0x0D, fid]))) else { throw CardError.io("izbor fajla") }
         let h = try await readBinary(0, 4)
@@ -311,22 +312,21 @@ struct CardReader {
             if d.isEmpty { if chunk == 1 { break }; chunk /= 2; continue }   // 6700 at the end of the file
             out += d
         }
-        return out
+        return h + out
     }
 
     private func readWeapon() async throws -> CardDocument {
+        var files: [UInt8: [UInt8]] = [:]
         progress(.document)
-        let doc = try TLV.parse(try await readWeaponFile(0x01))
+        files[0x01] = try await readWeaponFile(0x01)
         progress(.personal)
-        let owner = try TLV.parse(try await readWeaponFile(0x02))
+        files[0x02] = try await readWeaponFile(0x02)
         progress(.address)
-        let address = (try? TLV.parse(try await readWeaponFile(0x03))) ?? [:]
-        let weapons = (try? TLV.parse(try await readWeaponFile(0x04))) ?? [:]
+        for fid: UInt8 in [0x03, 0x04] { files[fid] = try? await readWeaponFile(fid) }
         progress(.photo)
-        let photoFile = (try? await readWeaponFile(0x05)) ?? []
-        // 1824 holds the JPEG; when the declared length runs past the file, take what is there
-        let photo = (try? TLV.parse(photoFile))?[WeaponCard.photoTag] ?? (photoFile.count > 4 ? Array(photoFile.dropFirst(4)) : nil)
-        return WeaponCard.make(document: doc, owner: owner, address: address, weapons: weapons, photo: photo)
+        // photo, then what the MUP signatures cover and the signatures themselves
+        for fid: UInt8 in [0x05, 0x00, 0x10, 0x08, 0x09, 0x0A] { files[fid] = try? await readWeaponFile(fid) }
+        return try WeaponCard.make(files: files)
     }
 
     // MARK: PIN (Gemalto ID cards only)

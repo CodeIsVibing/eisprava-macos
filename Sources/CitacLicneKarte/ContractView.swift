@@ -6,7 +6,14 @@ import SwiftUI
 /// Cards fill the parties in any order: an ID card goes to the first empty person,
 /// a vehicle registration card to the vehicle.
 struct ContractTemplate: Identifiable {
-    enum Kind { case person, vehicle }
+    enum Kind {
+        case person, vehicle, weapon
+        var symbol: String { switch self { case .person: "person.text.rectangle"; case .vehicle: "car.side"; case .weapon: "scope" } }
+        /// "Ubacite …" for this role
+        func insert(_ title: String) -> String {
+            switch self { case .person: "ličnu kartu: " + title.lowercased(); case .vehicle: "saobraćajnu dozvolu"; case .weapon: "oružni list" }
+        }
+    }
     struct Role { let key: String; let title: String; var kind: Kind = .person; var signs = true }
     enum InputKind: Equatable { case text, longText, amount, date, choice([String]) }
     /// `remember`: kept for the next document (the firm's name, the clerk), per template.
@@ -49,7 +56,7 @@ struct Company: Equatable {
 }
 
 extension ContractTemplate {
-    static let all: [ContractTemplate] = [vehicleSale, goodsSale, flatLease, loan, powerOfAttorney,
+    static let all: [ContractTemplate] = [vehicleSale, weaponSale, goodsSale, flatLease, loan, powerOfAttorney,
                                           receipt, deposit, gift, vehicleAuthorization, flatHandover,
                                           workContract, officeLease, vehicleRental, vehicleHandover, childTravel]
     /// "Obrasci za firme" (Poslovni).
@@ -343,6 +350,28 @@ extension ContractTemplate {
             b += d.article("Prodavac predaje Kupcu vozilo, ključeve, saobraćajnu dozvolu i ostalu dokumentaciju vozila danom potpisivanja ovog ugovora.")
             b += d.article("Porez na prenos apsolutnih prava i troškove prenosa prava svojine na vozilu snosi Kupac.")
             b += d.article("Prodavac je saglasan da Kupac, na osnovu ovog ugovora, kod nadležnog organa izvrši promenu vlasništva i registraciju vozila na svoje ime, bez daljeg pitanja i odobrenja Prodavca. Kupac se obavezuje da promenu vlasništva izvrši u zakonskom roku.")
+            return b + closing(d, copies: 3)
+        })
+
+    static let weaponSale = ContractTemplate(
+        id: "weapon", title: "Kupoprodaja oružja", symbol: "scope",
+        summary: "Prodavac i kupac sa ličnih karata, oružje sa oružnog lista prodavca.",
+        roles: [Role(key: "seller", title: "Prodavac"), Role(key: "buyer", title: "Kupac"),
+                Role(key: "weapon", title: "Oružje", kind: .weapon, signs: false)],
+        inputs: [Input(key: "which", label: "Oružje sa oružnog lista (redni broj)", kind: .choice((1...9).map(String.init))),
+                 Input(key: "price", label: "Cena", placeholder: "npr. 600", kind: .amount),
+                 Input(key: "approval", label: "Odobrenje kupca za nabavku oružja (broj i datum)", placeholder: "npr. 03/1-1234/26 od 10.11.2026.", kind: .text)],
+        copies: 3,
+        note: "Potpisi na ugovoru se overavaju kod javnog beležnika. Kupac mora imati odobrenje za nabavku oružja, a oružje prijavljuje policiji radi registracije u roku od 8 dana od nabavke.",
+        body: { d in
+            d.articleCount = 0
+            var b: [Block] = [.title("UGOVOR O KUPOPRODAJI ORUŽJA")]
+            b += d.intro(["seller": "Prodavac", "buyer": "Kupac"])
+            b += d.article("Prodavac prodaje, a Kupac kupuje oružje sa sledećim podacima: \(d.weaponText).")
+            b += d.article("Prodavac izjavljuje da je vlasnik oružja iz člana 1. ovog ugovora, da je oružje upisano u njegov oružni list, da na njemu ne postoje prava trećih lica i da oružje nije predmet spora.")
+            b += d.article("Kupac izjavljuje da ima odobrenje za nabavku oružja \(d.text("approval")), izdato od nadležnog organa, za oružje iz člana 1. ovog ugovora.")
+            b += d.article("Kupoprodajna cena iznosi \(d.amount("price")). Kupac isplaćuje cenu Prodavcu prilikom potpisivanja ovog ugovora, a Prodavac potpisom ovog ugovora potvrđuje da je cenu primio u celosti.")
+            b += d.article("Prodavac predaje Kupcu oružje danom overe potpisa na ovom ugovoru. Kupac se obavezuje da oružje prijavi nadležnoj policijskoj upravi, odnosno stanici, radi registracije u zakonskom roku.")
             return b + closing(d, copies: 3)
         })
 
@@ -719,7 +748,16 @@ final class ContractDraft: ObservableObject {
         case .medical:
             notice = "Zdravstvena knjižica nema podatke potrebne za ugovor. Ubacite ličnu kartu."
         case .weapon:
-            notice = "Oružni list nije potreban za ovaj ugovor. Ubacite ličnu kartu."
+            guard let r = t.roles.first(where: { $0.kind == .weapon }) else {
+                notice = "Oružni list nije potreban za ovaj ugovor. Ubacite ličnu kartu."; return
+            }
+            parties[r.key] = doc
+            let count = doc.groups.filter { $0.title.hasPrefix("Oružje") }.count
+            if let s = parties["seller"], s.personalNumber != doc.personalNumber {
+                notice = "Oružni list ne glasi na prodavca (\(s.fullName)). Proverite da je ubačen pravi oružni list."
+            } else if count > 1 {
+                notice = "Na oružnom listu je \(count) komada oružja. Izaberite redni broj oružja koje se prodaje."
+            }
         case .vehicle:
             guard let r = t.roles.first(where: { $0.kind == .vehicle }) else {
                 notice = "Ovaj ugovor ne traži saobraćajnu dozvolu."; return
@@ -786,6 +824,21 @@ final class ContractDraft: ObservableObject {
         let at = parties[key]?.readAt ?? Date()
         let f = DateFormatter(); f.dateFormat = "HH:mm"
         return "\(ContractText.date(at)) u \(f.string(from: at)) časova"
+    }
+
+    /// The weapon chosen with "which" (1-based) from the oruzni list in the weapon role.
+    var weaponText: String {
+        guard let w = parties["weapon"] else { return "____________________" }
+        let guns = w.groups.filter { $0.title.hasPrefix("Oružje") }
+        let n = max(1, Int(text("which")) ?? 1)
+        guard n <= guns.count else { return "____________________" }
+        let g = Dictionary(guns[n - 1].fields.map { ($0.label, $0.value) }, uniquingKeysWith: { a, _ in a })
+        let pairs: [(String, String)] = [
+            ("vrsta", g["Vrsta"] ?? ""), ("kategorija", g["Kategorija"] ?? ""), ("marka", g["Marka"] ?? ""), ("model", g["Model"] ?? ""),
+            ("kalibar", g["Kalibar"] ?? ""), ("fabrički broj", g["Fabrički broj"] ?? ""), ("broj cevi", g["Broj cevi"] ?? ""),
+            ("upisano u oružni list broj", w.value("Broj oružnog lista")), ("izdat od", w.value("Dokument izdaje")),
+        ]
+        return pairs.filter { !$0.1.isEmpty }.map { "\($0.0): \($0.1)" }.joined(separator: "; ")
     }
 
     var vehicleText: String {
@@ -1030,7 +1083,7 @@ struct ContractView: View {
                             Spacer(minLength: 0)
                             HStack(spacing: 4) {
                                 ForEach(tpl.roles, id: \.key) { r in
-                                    Image(systemName: r.kind == .vehicle ? "car" : "person.text.rectangle")
+                                    Image(systemName: r.kind == .person ? "person.text.rectangle" : r.kind.symbol)
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Text(t(tpl.roles.count == 1 ? "1 kartica" : "\(tpl.roles.count) kartice")).font(.caption).foregroundStyle(.secondary)
@@ -1082,7 +1135,7 @@ struct ContractView: View {
     /// Party nodes, then "Detalji". Done nodes are green, the current one is highlighted.
     private func stepper(_ tpl: ContractTemplate) -> some View {
         let current = draft.missingRole(tpl)?.key ?? "details"
-        let nodes = tpl.roles.map { ($0.key, $0.title, $0.kind == .vehicle ? "car.side" : "person.fill") } + [("details", "Detalji", "square.and.pencil")]
+        let nodes = tpl.roles.map { ($0.key, $0.title, $0.kind == .person ? "person.fill" : $0.kind.symbol) } + [("details", "Detalji", "square.and.pencil")]
         return HStack(alignment: .top, spacing: 0) {
             ForEach(Array(nodes.enumerated()), id: \.offset) { i, n in
                 let done = n.0 == "details" ? false : draft.parties[n.0] != nil
@@ -1127,7 +1180,7 @@ struct ContractView: View {
                     .pulseEffect(!reduceMotion)
                     .frame(width: 96, height: 96).background(Circle().fill(Color.orange.opacity(0.12)))
                 Text(t("Izvadite karticu: \(done.title.lowercased())")).font(.title3.weight(.semibold))
-                Text(t("Upisana je. Kada je izvadite, ubacite \(r.kind == .vehicle ? "saobraćajnu dozvolu" : "ličnu kartu: " + r.title.lowercased())."))
+                Text(t("Upisana je. Kada je izvadite, ubacite \(r.kind.insert(r.title))."))
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
             } else if case .failed(let msg) = monitor.state {
                 Image(systemName: "xmark.octagon").font(.system(size: 38, weight: .light)).foregroundStyle(.red)
@@ -1142,11 +1195,11 @@ struct ContractView: View {
                 Text(t("Izvadite karticu, proverite da je okrenuta čipom prema čitaču i ubacite je ponovo."))
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
             } else {
-                Image(systemName: r.kind == .vehicle ? "car.side" : "person.text.rectangle")
+                Image(systemName: r.kind.symbol)
                     .font(.system(size: 40, weight: .light)).foregroundStyle(Color.brand)
                     .pulseEffect(!reduceMotion)
                     .frame(width: 96, height: 96).background(Circle().fill(Color.brand.opacity(0.1)))
-                Text(t(r.kind == .vehicle ? "Ubacite saobraćajnu dozvolu" : "Ubacite ličnu kartu: \(r.title.lowercased())"))
+                Text(t("Ubacite " + r.kind.insert(r.title)))
                     .font(.title3.weight(.semibold))
                 Text(t("Čitanje počinje samo. Kartice mogu i drugim redom: aplikacija sama prepoznaje ličnu kartu i saobraćajnu."))
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
@@ -1183,7 +1236,11 @@ struct ContractView: View {
             .frame(width: 36, height: 48).clipShape(RoundedRectangle(cornerRadius: 5))
             VStack(alignment: .leading, spacing: 2) {
                 Text(t(r.title.uppercased())).font(.caption.weight(.semibold)).tracking(0.6).foregroundStyle(.secondary)
-                if d.kind == .vehicle {
+                if d.kind == .weapon {
+                    Text(t("Oružni list: " + d.fullName)).font(.body.weight(.medium))
+                    Text(t(d.groups.filter { $0.title.hasPrefix("Oružje") }.map { String($0.title.dropFirst(7)) }.joined(separator: " · ")))
+                        .font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                } else if d.kind == .vehicle {
                     Text(t([d.value("Marka"), d.value("Model")].filter { !$0.isEmpty }.joined(separator: " "))).font(.body.weight(.medium))
                     Text(t([d.value("Registarska oznaka"), d.value("Broj šasije")].filter { !$0.isEmpty }.joined(separator: " · ")))
                         .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
@@ -1365,7 +1422,7 @@ struct ContractView: View {
 
     private func fileName(_ tpl: ContractTemplate) -> String {
         let base = tpl.title.lowercased().applyingTransform(.stripDiacritics, reverse: false)?.replacingOccurrences(of: " ", with: "-") ?? "ugovor"
-        let who = draft.parties.values.first { $0.kind != .vehicle }?.surname.applyingTransform(.toLatin, reverse: false)?
+        let who = draft.parties.values.first { $0.kind != .vehicle && $0.kind != .weapon }?.surname.applyingTransform(.toLatin, reverse: false)?
             .applyingTransform(.stripDiacritics, reverse: false)?.lowercased() ?? ""
         return who.isEmpty ? base : "\(base)-\(who)"
     }

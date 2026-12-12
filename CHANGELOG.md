@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.47.0 (2026-12-12)
+
+- **Provera MUP potpisa na oružnom listu.** Aplikacija proverava sva tri potpisa sa kartice: podatke o dokumentu, vlasniku i fotografiji, adresu i spisak oružja. Za svaki deo piše da li ga je potpisao MUP i da li su podaci ostali nepromenjeni. Potpis službenika koji je upisao oružje važi i kada je njegov sertifikat u međuvremenu istekao, kao kod pasoša, i to piše uz potpis. Provera radi bez interneta i bez PIN-a.
+- **Demo oružni list.** `--demo` sada ima i izmišljen oružni list sa dva komada oružja, a `--demo-weapon` ga odmah prikazuje.
+- **Vrsta oružja je čitljiva.** Umesto šifre kao `PUS-LOV-KAR-KUG` aplikacija piše „Puška lovačka karabin kuglara“, a šifra ostaje u posebnom polju „Šifra vrste“.
+- **„Upiši u formu“ i Word šabloni za oružni list.** Vlasnik oružnog lista se upisuje kao osoba kada lična karta nije pročitana, a svako oružje ima svoje oznake (`oruzje_1_marka`, `oruzje_2_kalibar`…).
+- **Ugovor o kupoprodaji oružja.** Prodavac sa oružnog lista, kupac sa lične karte, oružje po izboru sa kartice, cena i broj odobrenja za nabavku. Ugovor napominje overu kod javnog beležnika i rok od osam dana za registraciju, i upozorava kada oružni list ne glasi na prodavca.
+- **Štampa na ćirilici ostavlja šifre i marke latinicom.** Šifre, kalibri, fabrički brojevi i marke vozila i oružja više se ne preslovljavaju.
+- **Datum na kraju spiska oružja** je preimenovan u „Rok sa spiska oružja“, jer je u budućnosti; najverovatnije je to rok lekarskog uverenja.
+
 ## v2.46.1 (2026-12-12)
 
 - **Oružni list prikazuje datum poslednje izmene spiska oružja** u podacima o dokumentu, umesto kao nepoznato polje u grupi „Ostalo“.

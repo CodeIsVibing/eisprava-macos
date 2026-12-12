@@ -39,7 +39,8 @@ struct PrintPage: View {
                 ForEach(g.fields, id: \.self) { f in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(l(f.label) + ":").frame(width: 150, alignment: .leading)
-                        Text(l(f.value)).fixedSize(horizontal: false, vertical: true)
+                        // makes, models, codes and serial numbers stay as written (Script.keptFields)
+                        Text(Script.keptFields.contains(f.label) ? f.value : l(f.value)).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
                     .font(.system(size: 10.5))

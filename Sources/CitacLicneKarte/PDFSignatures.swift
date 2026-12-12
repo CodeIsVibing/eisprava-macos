@@ -313,3 +313,75 @@ enum PDFSignatureCheck {
         return (unknown.contains(r.code) ? .unknownIssuer : .invalid, false)
     }
 }
+
+/// MUP signatures stored on a card (oruzni list 0D08 to 0D0A): CMS SignedData whose content is the
+/// SHA-256 of one or more card files (2-byte id, 2-byte length, body). Checked offline, chain to a
+/// MUP root from TrustAnchors. Like a passport's document signer, a signer certificate that expired
+/// after the card was written does not make the data invalid.
+enum CardSignature {
+    enum Status: Equatable { case valid, validCertExpired, changed, untrusted, missing }
+    struct Check: Equatable { var status: Status; var signer = "" }
+
+    static func check(_ der: [UInt8], covers files: [[UInt8]]) -> Check {
+        guard der.count > 16, der.contains(where: { $0 != 0 }) else { return Check(status: .missing) }
+        var decoder: CMSDecoder?
+        guard CMSDecoderCreate(&decoder) == errSecSuccess, let dec = decoder,
+              Data(der).withUnsafeBytes({ CMSDecoderUpdateMessage(dec, $0.baseAddress!, der.count) }) == errSecSuccess,
+              CMSDecoderFinalizeMessage(dec) == errSecSuccess else { return Check(status: .missing) }
+        var contentRef: CFData?, leafRef: SecCertificate?
+        CMSDecoderCopyContent(dec, &contentRef)
+        CMSDecoderCopySignerCert(dec, 0, &leafRef)
+        guard let content = contentRef as Data?, let leaf = leafRef else { return Check(status: .missing) }
+        let signer = name(leaf)
+        // 1. The files on the card hash to the signed content, in order
+        guard content == files.reduce(Data(), { $0 + Data(SHA256.hash(data: $1)) }) else { return Check(status: .changed, signer: signer) }
+        // 2. The signature over the content. The clerk's signature (0D0A) names sha256WithRSAEncryption
+        // as its digest algorithm, which CMSDecoder does not accept: verify that one directly.
+        var status = CMSSignerStatus.unsigned
+        CMSDecoderCopySignerStatus(dec, 0, SecPolicyCreateBasicX509(), false, &status, nil, nil)
+        var ok = status == .valid
+        if !ok, let sig = signature(der), let key = SecCertificateCopyKey(leaf) {
+            ok = SecKeyVerifySignature(key, .rsaSignatureMessagePKCS1v15SHA256, content as CFData, Data(sig) as CFData, nil)
+        }
+        guard ok else { return Check(status: .changed, signer: signer) }
+        return Check(status: chain(leaf), signer: signer)
+    }
+
+    /// Display name: given name and surname of a clerk ("ИМЕ ПРЕЗИМЕ 000001421 Sign"), else the subject summary.
+    static func name(_ cert: SecCertificate) -> String {
+        let s = (SecCertificateCopySubjectSummary(cert) as String?) ?? ""
+        return s.replacingOccurrences(of: #"\s+\d+\s+Sign$"#, with: "", options: .regularExpression)
+    }
+
+    /// Offline chain to a MUP root. When it fails only because the signer certificate has expired,
+    /// it is checked again on a day inside that certificate's validity.
+    static func chain(_ leaf: SecCertificate) -> Status {
+        let roots = TrustAnchors.roots.compactMap(PDFSignatureCheck.cert), others = TrustAnchors.intermediates.compactMap(PDFSignatureCheck.cert)
+        var ref: SecTrust?
+        guard SecTrustCreateWithCertificates(([leaf] + others) as CFArray, SecPolicyCreateBasicX509(), &ref) == errSecSuccess, let trust = ref else { return .untrusted }
+        SecTrustSetAnchorCertificates(trust, roots as CFArray)
+        SecTrustSetAnchorCertificatesOnly(trust, true)
+        SecTrustSetNetworkFetchAllowed(trust, false)
+        if SecTrustEvaluateWithError(trust, nil) { return .valid }
+        guard let v = SecCertificateCopyValues(leaf, [kSecOIDX509V1ValidityNotBefore] as CFArray, nil) as? [String: Any],
+              let nb = (v[kSecOIDX509V1ValidityNotBefore as String] as? [String: Any])?[kSecPropertyKeyValue as String] as? NSNumber else { return .untrusted }
+        SecTrustSetVerifyDate(trust, Date(timeIntervalSinceReferenceDate: nb.doubleValue + 86_400) as CFDate)
+        return SecTrustEvaluateWithError(trust, nil) ? .validCertExpired : .untrusted
+    }
+
+    /// The signature value: last field of the first SignerInfo (definite-length DER only).
+    static func signature(_ d: [UInt8]) -> [UInt8]? {
+        func children(_ start: Int, _ end: Int) -> [(tag: UInt8, at: Int, header: Int, total: Int)] {
+            var out: [(UInt8, Int, Int, Int)] = [], i = start
+            while i < end, let e = DER.element(d, i), i + e.total <= end { out.append((e.tag, i, e.header, e.total)); i += e.total }
+            return out
+        }
+        guard let ci = DER.element(d, 0), ci.total <= d.count,
+              let explicit = children(ci.header, ci.total).first(where: { $0.tag == 0xA0 }),
+              let sd = children(explicit.at + explicit.header, explicit.at + explicit.total).first,
+              let infos = children(sd.at + sd.header, sd.at + sd.total).last, infos.tag == 0x31,
+              let info = children(infos.at + infos.header, infos.at + infos.total).first,
+              let sig = children(info.at + info.header, info.at + info.total).last, sig.tag == 0x04 else { return nil }
+        return Array(d[(sig.at + sig.header)..<(sig.at + sig.total)])
+    }
+}

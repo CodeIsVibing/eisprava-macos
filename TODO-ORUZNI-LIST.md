@@ -52,18 +52,19 @@ Istraživanje: 05.12.2026. Pravni osnov je novi Zakon o oružju i municiji („S
 | 0D01 | dokument: 1552 država, 1553 izdaje, 1554 datum izdavanja, 1555 važi do, 1556 broj, 1557 serijski broj, 1558 vrsta isprave |
 | 0D02 | vlasnik: 1568 prezime, 1569 ime, 1570 JMBG, 1571 datum rođenja, 1572 mesto, 1573 opština, 1574 država rođenja |
 | 0D03 | adresa: 1600 država, 1601 mesto, 1602 opština, 1603 ulica, 1604 broj |
-| 0D04 | oružje: 1633 = niz zapisa [dužina 2 B][TLV]; 1680 datum (posle svih upisa, prikazano kao „Poslednja izmena spiska oružja“) |
+| 0D04 | oružje: 1633 = niz zapisa [dužina 2 B][TLV]; 1680 datum u budućnosti (oko 417 dana posle isteka sertifikata službenika), verovatno rok lekarskog uverenja; prikazano kao „Rok sa spiska oružja“ |
 | 0D05 | fotografija: 1824 JPEG |
-| 0D08, 0D09 | CMS potpis (SHA-256), „MUPCA Resursi 3 / Potpisnik dokumenta“ |
-| 0D0A | CMS potpis službenika, „MUP Sluzbenici CA 4“ |
+| 0D08 | CMS potpis „Potpisnik dokumenta“ (MUPCA Resursi 3), sadržaj = SHA-256 fajlova 0D00, 0D01, 0D02, 0D05, 0D10 redom (zaglavlje + telo) |
+| 0D09 | isti potpisnik, sadržaj = SHA-256 fajla 0D03 |
+| 0D0A | potpis službenika (MUP Sluzbenici CA 4), sadržaj = SHA-256 fajla 0D04, RSA PKCS#1 v1.5 direktno nad sadržajem, bez signedAttrs; sertifikat istekao 11.02.2026, lanac se proverava na dan izdavanja sertifikata |
 | 0D10 | 141 B, nije TLV, nepoznato |
 | 0D11 | zaštićen (`6982`), verovatno traži PIN; nije pokušavano |
 
 Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa, 1637 namena, 1638 vrsta (šifra, npr. `PUS-LOV-KAR-KUG`), 1639 marka, 1640 model (ne uvek), 1641 fabrički broj, 1642 kategorija, 1648 cevi = niz zapisa sa 1649 kalibar i 1650 broj cevi (ne uvek; dvocevka ima dva zapisa).
 
-- [ ] Provera potpisa 0D08 do 0D0A (šta tačno potpisuju, lanac do MUP CA) i prikaz „Podaci su potpisani u MUP-u“.
-- [ ] Šifre vrste (1638) prevesti u čitljiv tekst (`PUS-LOV-2C-BOKE` = lovačka dvocevka bokerica…), kad se skupi spisak šifara.
-- [ ] Demo kartica oružnog lista za `--demo` i snimke ekrana.
+- [x] Provera potpisa 0D08 do 0D0A, lanac do MUP korena, grupa „Provera MUP potpisa“ (v2.47.0). Izmena jednog bajta u adresi ili spisku oružja daje „PODACI NE ODGOVARAJU POTPISU MUP-a“.
+- [x] Šifre vrste (1638) prevedene u čitljiv tekst po delovima šifre, uz posebno polje „Šifra vrste“ (v2.47.0). Nepoznat deo šifre ostavlja šifru kakva jeste.
+- [x] Demo kartica oružnog lista: `--demo --demo-weapon` (v2.47.0).
 
 ### 1. Prikaz kartice (kao za ličnu kartu i saobraćajnu)
 - [x] Ekran oružnog lista: vlasnik, vrsta isprave, za svako oružje kategorija, marka, model, kalibar i fabrički broj, izdavalac, datumi (v2.46.0).
@@ -71,8 +72,8 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 - [ ] Kopiranje fabričkog broja jednim klikom.
 - [ ] Dozvola za nošenje: rok važenja pet godina (čl. 46), zelena, žuta ili crvena oznaka kao kod lične karte.
 - [ ] Isprave izdate po starom zakonu važe do datuma na njima (čl. 112). Nove nemaju rok. Prikazati to tačno, bez lažnog „isteklo“.
-- [ ] „Upiši u formu“ (⌃⌥V) i Word šabloni: posebna lista polja za oružni list.
-- [ ] Self-test sa izmišljenim podacima i demo kartica za snimke ekrana.
+- [x] „Upiši u formu“ (⌃⌥V) i Word šabloni: polja oružnog lista, oznake `oruzje_N_*` (v2.47.0).
+- [x] Self-test sa izmišljenim podacima i demo kartica za snimke ekrana (v2.47.0).
 
 ### 2. Podsetnici za vlasnika
 - [ ] Lekarsko uverenje: važi do pet godina, novo se predaje najkasnije 15 dana pre isteka (čl. 14, 49). Datum se upisuje jednom, podsetnik 60, 30 i 15 dana ranije.
@@ -90,7 +91,7 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 - [ ] Posluga: kome i pod kojim uslovima sme da se pozajmi oružje (čl. 45).
 
 ### 4. Obrasci i ugovori
-- [ ] Ugovor o kupoprodaji oružja (prodavac sa oružnog lista, kupac sa lične karte, oružje sa kartice), sa napomenom o overi kod javnog beležnika i broju odobrenja kupca.
+- [x] Ugovor o kupoprodaji oružja (prodavac sa oružnog lista, kupac sa lične karte, oružje sa kartice), sa napomenom o overi kod javnog beležnika i broju odobrenja kupca (v2.47.0).
 - [ ] Izjava o upoznavanju sa bezbednim rukovanjem za strelište, za potpis korisnika.
 - [ ] Prijemnica i radni nalog za servis oružja (proširiti postojeći radni nalog).
 - [ ] Komisiona prodaja oružja: ugovor i evidencija (čl. 94 stav 2).

@@ -57,8 +57,9 @@ struct CardDocument: Identifiable, Hashable, Codable {
         case "Ime": givenName
         case "Ime i prezime": fullName
         case "JMBG": personalNumber
-        case "Mesto rođenja": value("Mesto rođenja, opština i država")
-        case "Prebivalište": value("Prebivalište", "Prebivalište i adresa stana")
+        case "Mesto rođenja": value("Mesto rođenja, opština i država", "Mesto rođenja")
+        case "Prebivalište": value("Prebivalište", "Prebivalište i adresa stana", kind == .weapon ? "Adresa" : "")
+        case "Broj dokumenta": value("Broj dokumenta", "Broj oružnog lista")
         case "Državljanstvo": kind == .id ? "Republika Srbija" : value("Državljanstvo")
         case "Lični dokument": kind.rawValue
         case "Važi do": expiry
@@ -165,6 +166,74 @@ enum WeaponCard {
     ]
     static let dateTags: Set<Int> = [1554, 1555, 1571, 1636, 1680]
 
+    /// Parts of the MUP weapon type code (tag 1638, e.g. PUS-LOV-KAR-KUG). Seen on a real card:
+    /// PUS-LOV-2C-BOKE, PUS-LOV-KAR-KUG, PUS-LOV-POLUAUT, PUSKA-MALOKALIB. Others are guesses
+    /// from the same pattern and are used only when every part of a code is known.
+    static let typeParts: [String: String] = [
+        "PUS": "puška", "PUSKA": "puška", "PUŠKA": "puška", "LOV": "lovačka", "2C": "dvocevka", "3C": "trocevka",
+        "BOKE": "bokerica", "KAR": "karabin", "KUG": "kuglara", "SAC": "sačmara", "SAČ": "sačmara", "POLUAUT": "poluautomatska",
+        "MALOKALIB": "malokalibarska", "PIS": "pištolj", "PIŠ": "pištolj", "REV": "revolver", "SPORT": "sportska", "VAZ": "vazdušna",
+    ]
+
+    /// "PUS-LOV-KAR-KUG" as "Puška lovačka karabin kuglara"; nil when a part is unknown.
+    static func typeText(_ code: String) -> String? {
+        let parts = code.split(separator: "-").map { typeParts[String($0)] }
+        guard !code.isEmpty, !parts.contains(where: { $0 == nil }) else { return nil }
+        let words = parts.compactMap { $0 }.reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+        return words.first!.prefix(1).uppercased() + words.joined(separator: " ").dropFirst()
+    }
+
+    /// Raw files (header + body) by file id, as read from the card.
+    static func make(files f: [UInt8: [UInt8]]) throws -> CardDocument {
+        func tlv(_ fid: UInt8) throws -> [Int: [UInt8]] { try TLV.parse(Array((f[fid] ?? []).dropFirst(4))) }
+        let photoFile = f[0x05] ?? []
+        // 1824 holds the JPEG; when the declared length runs past the file, take what is there
+        let photo = (try? tlv(0x05))?[photoTag] ?? (photoFile.count > 4 ? Array(photoFile.dropFirst(4)) : nil)
+        let sig = { (s: UInt8) in Array((((try? tlv(s)) ?? [:]).values.first ?? [])) }
+        let checks = [
+            ("Dokument, vlasnik i fotografija", CardSignature.check(sig(0x08), covers: [0x00, 0x01, 0x02, 0x05, 0x10].map { f[$0] ?? [] })),
+            ("Adresa", CardSignature.check(sig(0x09), covers: [f[0x03] ?? []])),
+            ("Spisak oružja", CardSignature.check(sig(0x0A), covers: [f[0x04] ?? []])),
+        ]
+        return make(document: try tlv(0x01), owner: try tlv(0x02), address: (try? tlv(0x03)) ?? [:],
+                    weapons: (try? tlv(0x04)) ?? [:], photo: photo, signatures: checks)
+    }
+
+    /// Invented oruzni list for --demo and screenshots (same layout as a real card).
+    static func demo() -> CardDocument {
+        func u(_ s: String) -> [UInt8] { Array(s.data(using: .utf16LittleEndian)!) }
+        func t(_ tag: Int, _ v: [UInt8]) -> [UInt8] { [UInt8(tag & 0xFF), UInt8(tag >> 8), UInt8(v.count & 0xFF), UInt8(v.count >> 8)] + v }
+        func rec(_ b: [UInt8]) -> [UInt8] { [UInt8(b.count & 0xFF), UInt8(b.count >> 8)] + b }
+        func m(_ b: [UInt8]) -> [Int: [UInt8]] { (try? TLV.parse(b)) ?? [:] }
+        let doc = m(t(1552, u("SRB")) + t(1553, u("ПУ ЗА ГРАД БЕОГРАД")) + t(1554, Array("15032019".utf8)) + t(1555, Array("15032029".utf8))
+                    + t(1556, Array("012345678".utf8)) + t(1557, Array("12345678A1B12345".utf8)) + t(1558, u("ОРУЖНИ ЛИСТ ЗА ДРЖАЊЕ И НОШЕЊЕ ОРУЖЈА")))
+        let owner = m(t(1568, u("ПЕТРОВИЋ")) + t(1569, u("ПЕТАР")) + t(1570, Array("0101980710123".utf8)) + t(1571, Array("01011980".utf8))
+                      + t(1572, u("БЕОГРАД")) + t(1573, u("САВСКИ ВЕНАЦ")) + t(1574, u("РЕПУБЛИКА СРБИЈА")))
+        let address = m(t(1600, u("SRB")) + t(1601, u("БЕОГРАД")) + t(1602, u("САВСКИ ВЕНАЦ")) + t(1603, u("КРУНСКА")) + t(1604, u("12")))
+        let gun1 = t(1634, u("1234 , BEOGRAD")) + t(1635, u("PS SAVSKI VENAC")) + t(1636, Array("20052019".utf8)) + t(1637, u("LOVAČKO"))
+            + t(1638, u("PUS-LOV-2C-BOKE")) + t(1639, u("ZASTAVA")) + t(1640, u("ZP-91")) + t(1641, u("A123456")) + t(1642, u("C"))
+            + t(1648, rec(t(1649, u("12"))) + rec(t(1649, u("12"))))
+        let gun2 = t(1634, u("1235 , BEOGRAD")) + t(1635, u("PS SAVSKI VENAC")) + t(1636, Array("11092021".utf8)) + t(1637, u("LOVAČKO"))
+            + t(1638, u("PUS-LOV-KAR-KUG")) + t(1639, u("CRVENA ZASTAVA")) + t(1640, u("M-70")) + t(1641, u("B654321")) + t(1642, u("C"))
+            + t(1648, rec(t(1649, u("7,62X39")) + t(1650, u("C0001234"))))
+        let weapons = m(t(1633, rec(gun1) + rec(gun2)) + t(1680, Array("15032029".utf8)))
+        let ok = CardSignature.Check(status: .valid, signer: "Potpisnik dokumenta")
+        return make(document: doc, owner: owner, address: address, weapons: weapons, photo: nil, signatures: [
+            ("Dokument, vlasnik i fotografija", ok), ("Adresa", ok),
+            ("Spisak oružja", CardSignature.Check(status: .validCertExpired, signer: "МАРКО МАРКОВИЋ")),
+        ])
+    }
+
+    static func describe(_ c: CardSignature.Check) -> String {
+        switch c.status {
+        case .valid: return "Potpisao MUP, podaci nisu menjani" + (c.signer.isEmpty ? "" : " (\(c.signer))")
+        case .validCertExpired: return "Potpisao MUP, podaci nisu menjani (\(c.signer); sertifikat potpisnika je od tada istekao)"
+        case .changed: return "PODACI NE ODGOVARAJU POTPISU MUP-a"
+        case .untrusted: return "Potpis postoji, ali nije od MUP-a"
+        case .missing: return "Potpis nije pročitan"
+        }
+    }
+
     /// UTF-16LE when every second byte is a Latin, Latin Extended or Cyrillic high byte, else UTF-8.
     static func text(_ v: [UInt8]) -> String {
         var v = v
@@ -177,7 +246,7 @@ enum WeaponCard {
     static func value(_ m: [Int: [UInt8]], _ tag: Int) -> String {
         guard let v = m[tag] else { return "" }
         let s = text(v)
-        return dateTags.contains(tag) ? formatCardDate(s) : s
+        return dateTags.contains(tag) ? formatCardDate(s) : tag == 1638 ? typeText(s) ?? s : s
     }
 
     /// Records inside tag 1633: [2-byte length][simple TLV].
@@ -204,12 +273,13 @@ enum WeaponCard {
     }
 
     static func make(document d: [Int: [UInt8]], owner o: [Int: [UInt8]], address a: [Int: [UInt8]],
-                     weapons w: [Int: [UInt8]], photo: [UInt8]?) -> CardDocument {
+                     weapons w: [Int: [UInt8]], photo: [UInt8]?, signatures: [(String, CardSignature.Check)] = []) -> CardDocument {
         let list = records(w[1633] ?? [])
         var groups = [
-            // 1680 sits in the weapons file and is later than every weapon's entry date
+            // 1680 sits in the weapons file: a date after every weapon's entry and after the clerk's
+            // certificate, about five years after an update. Probably the medical certificate deadline.
             group("Podaci o dokumentu", fields(d, documentLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
-                + [("Poslednja izmena spiska oružja", value(w, 1680))]),
+                + [("Rok sa spiska oružja", value(w, 1680).isEmpty ? "" : value(w, 1680) + " (verovatno lekarsko uverenje)")]),
             group("Vlasnik", fields(o, ownerLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
                 + [("Adresa", join(value(a, 1602), value(a, 1601), [value(a, 1603), value(a, 1604)].filter { !$0.isEmpty }.joined(separator: " ")))]
                 + fields(a, [], skip: Set(addressLabels.keys))),
@@ -219,11 +289,14 @@ enum WeaponCard {
             var pairs = fields(r, weaponLabels, skip: [1648])
             pairs.insert(("Kalibar", barrels.map(\.caliber).filter { !$0.isEmpty }.joined(separator: " / ")), at: 5)
             pairs.insert(("Broj cevi", barrels.map(\.number).filter { !$0.isEmpty }.joined(separator: " / ")), at: 7)
+            let code = text(r[1638] ?? [])
+            if typeText(code) != nil { pairs.insert(("Šifra vrste", code), at: 1) }
             let title = [value(r, 1639), value(r, 1640)].filter { !$0.isEmpty }.joined(separator: " ")
             groups.append(group("Oružje \(n + 1)" + (title.isEmpty ? "" : ": " + title), pairs))
         }
         let other = w.keys.filter { $0 != 1633 && $0 != 1680 }.sorted()
         if !other.isEmpty { groups.append(group("Ostalo", other.map { ("Polje \($0)", value(w, $0)) })) }
+        if !signatures.isEmpty { groups.append(group("Provera MUP potpisa", signatures.map { ($0.0, describe($0.1)) })) }
         return CardDocument(
             kind: .weapon,
             givenName: value(o, 1569), surname: value(o, 1568), personalNumber: value(o, 1570),
@@ -449,7 +522,9 @@ enum Script {
 
     /// Vehicle card fields that stay as written in either script: make, model, plate and codes are Latin names.
     static let keptFields: Set<String> = ["Registarska oznaka", "Marka", "Model", "Tip", "Kategorija", "Broj šasije", "Broj motora",
-                                          "Homologacijska oznaka", "Serijski broj", "Broj saobraćajne"]
+                                          "Homologacijska oznaka", "Serijski broj", "Broj saobraćajne",
+                                          // oruzni list: codes, calibers ("7,62X39") and serial numbers
+                                          "Šifra vrste", "Kalibar", "Fabrički broj", "Broj cevi", "Država izdavanja"]
     static func value(_ f: Field) -> String { keptFields.contains(f.label) ? f.value : ui(f.value) }
 
     /// Serbian Cyrillic to Latin (Љ Њ Џ become LJ NJ DŽ inside upper-case words).

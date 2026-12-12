@@ -386,8 +386,10 @@ final class CardMonitor: ObservableObject {
                 Field(label: "Snaga motora (kW)", value: "85"), Field(label: "Pogonsko gorivo", value: "DIZEL"),
             ]),
         ])
-        history = [idDoc, med, car]
-        current = CommandLine.arguments.contains("--demo-vehicle") ? car : CommandLine.arguments.contains("--demo-medical") ? med : idDoc
+        let gun = WeaponCard.demo()
+        history = [idDoc, med, car, gun]
+        let a = CommandLine.arguments
+        current = a.contains("--demo-vehicle") ? car : a.contains("--demo-medical") ? med : a.contains("--demo-weapon") ? gun : idDoc
         state = .read
     }
 }

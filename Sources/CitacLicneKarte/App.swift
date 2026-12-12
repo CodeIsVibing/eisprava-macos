@@ -278,6 +278,16 @@ enum SelfTest {
             let txt = (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
             ok(txt.contains("Marija") && txt.contains("Petar") && !txt.contains("\\("), "template \(tpl.id)")
         }
+        // Weapon sale: the weapon comes from the oruzni list by its number, a list in someone else's name is flagged
+        draft.start(ContractTemplate.weaponSale); draft.take(a); draft.take(second); draft.take(WeaponCard.demo())
+        ok(draft.notice?.contains("ne glasi na prodavca") == true, "weapon list of another owner flagged: \(draft.notice ?? "")")
+        draft.values["which"] = "2"; draft.values["price"] = "600"; draft.values["approval"] = "03/1-1234/26"
+        let gunTxt = (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
+        ok(gunTxt.contains("CRVENA ZASTAVA") && gunTxt.contains("7,62X39") && gunTxt.contains("03/1-1234/26") && !gunTxt.contains("ZP-91"),
+           "weapon sale text: \(gunTxt.prefix(300))")
+        if let dir = ProcessInfo.processInfo.environment["CITAC_DUMP_FORMS"], let pdf = try? draft.pdf() {
+            try? pdf.write(to: URL(fileURLWithPath: dir).appendingPathComponent("weapon-sale.pdf"))
+        }
         // Forms for firms: every one renders, choices keep their value, the clerk signs, the member form has no JMBG
         ok(ContractDraft.ordered(business: true).count == ContractTemplate.business.count
            && Set(ContractTemplate.business.map(\.id)).isDisjoint(with: ContractTemplate.all.map(\.id)), "business forms listed apart")
@@ -701,14 +711,26 @@ enum SelfTest {
                 check(g["Vlasnik"]?["Adresa"] == "БЕОГРАД, КРУНСКА 12", "weapon owner address \(g["Vlasnik"] ?? [:])")
                 check(d.groups.flatMap(\.fields).contains { $0.value == "OL123" } && d.groups.flatMap(\.fields).contains { $0.value == "PETROVIĆ" }, "weapon unknown tags shown")
                 let anon = Dump.anonymize(dump)
-                let ad = try await CardReader(io: DumpCard(anon)).read(); check(ad.groups.flatMap(\.fields).count == d.groups.flatMap(\.fields).count, "weapon anonymized structure \(ad.groups.map { "\($0.title):\($0.fields.map(\.label))" }) vs \(d.groups.map { "\($0.title):\($0.fields.map(\.label))" })")
+                let ad = try await CardReader(io: DumpCard(anon)).read(); check(ad.groups.flatMap(\.fields).count == d.groups.flatMap(\.fields).filter { $0.label != "Šifra vrste" }.count, "weapon anonymized structure \(ad.groups.map { "\($0.title):\($0.fields.map(\.label))" }) vs \(d.groups.map { "\($0.title):\($0.fields.map(\.label))" })")
             } catch { check(false, "weapon read: \(error)") }
+            // Demo oruzni list (--demo --demo-weapon) parses into the same layout as a real card
+            let demoGun = WeaponCard.demo()
+            check(demoGun.kind == .weapon && demoGun.surname == "ПЕТРОВИЋ" && demoGun.groups.filter { $0.title.hasPrefix("Oružje") }.count == 2
+                  && demoGun.field("Kalibar") == "12 / 12" && demoGun.groups.last?.title == "Provera MUP potpisa", "weapon demo \(demoGun.groups.map(\.title))")
+            let gunWord = WordTemplate.values(demoGun)
+            check(gunWord["oruzje_2_marka"] == "CRVENA ZASTAVA" && gunWord["kalibar"] == "12 / 12" && gunWord["broj_komada_oruzja"] == "2"
+                  && gunWord["broj_dokumenta"] == "012345678" && gunWord["prebivaliste"]?.hasPrefix("САВСКИ ВЕНАЦ") == true, "weapon word marks \(gunWord.filter { $0.key.hasPrefix("oruzje_1") })")
+            check(AutoType.values(demoGun, fields: ["Ime", "Prezime", "JMBG", "Broj dokumenta", "Mesto rođenja"]) == ["ПЕТАР", "ПЕТРОВИЋ", "0101980710123", "012345678", "БЕОГРАД"], "weapon typing")
+            check(WeaponCard.typeText("PUS-LOV-KAR-KUG") == "Puška lovačka karabin kuglara"
+                  && WeaponCard.typeText("PUSKA-MALOKALIB") == "Puška malokalibarska" && WeaponCard.typeText("PUS-XYZ") == nil
+                  && demoGun.field("Šifra vrste") == "PUS-LOV-2C-BOKE" && demoGun.field("Vrsta") == "Puška lovačka dvocevka bokerica", "weapon type text")
             // Anonymized dump of a real oruzni list (6 weapons): present when run from the repository (build.sh)
             if FileManager.default.fileExists(atPath: "Tests/dumps/oruzni-list-anon.json") {
                 do {
                     let d = try await CardReader(io: DumpCard(try Dump.load(URL(fileURLWithPath: "Tests/dumps/oruzni-list-anon.json")))).read()
                     let n = d.groups.flatMap(\.fields).count
-                    check(d.kind == .weapon && d.groups.filter { $0.title.hasPrefix("Oružje") }.count == 6 && n == 76 && !d.groups.contains { $0.title == "Ostalo" },
+                    check(d.kind == .weapon && d.groups.filter { $0.title.hasPrefix("Oružje") }.count == 6 && n == 79 && !d.groups.contains { $0.title == "Ostalo" }
+                          && d.groups.last?.fields.allSatisfy { $0.value == "Potpis nije pročitan" } == true,
                           "weapon fixture: \(n) fields, \(d.groups.map(\.title))")
                 } catch { check(false, "weapon fixture: \(error)") }
             }
