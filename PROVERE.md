@@ -23,6 +23,7 @@ Idemo odozgo nadole. Posle svakog koraka štikliramo ga ovde i upisujemo rezulta
 - [ ] A8. Saobraćajna i zdravstvena (4.10): ti ubacuješ kartice i upisuješ šta nedostaje.
 - [ ] A9. Kazne i registri (4.11, 4.12): ti prepisuješ slike, ja pratim rezultat i greške.
 - [ ] A10. Knjigovođa i banka (2, 3): ja pišem mejlove sa pitanjima, ti ih šalješ. Odgovore upisujemo ispod pitanja.
+- [ ] A11. Prijava na ePorezi i eUpravu preko panela (v2.52.0): lična karta u čitaču, „Provere“, pa „Stanje poreza (ePorezi)“. Ti potvrdiš prijavu u aplikaciji ConsentID na telefonu, ja proveravam da se otvori poreska kartica i da isti panel posle otvori „Staž i matični podaci (eUprava)“ bez nove prijave. Ako prijava ne prođe zato što ConsentID nije podešen, panel treba da vodi na postojeći vodič „Potpis u oblaku“ (generisanje parametara na eid.gov.rs); taj link se dodaje samo ako se pokaže da fali.
 
 **Faza B: posle MUP-a, tek kada eIsprava pokaže 3 pokušaja PIN-a**
 - [ ] B1. Prijava u tri pregledača i na četiri portala (4.1).
