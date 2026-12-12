@@ -130,10 +130,11 @@ final class WeaponDeadlines: ObservableObject {
     private static let key = "weaponDeadlines"
 
     enum Kind: String, CaseIterable {
-        case medical, carry, ammo, sport
+        case licence, medical, carry, ammo, sport
 
         var name: String {
             switch self {
+            case .licence: "Oružni list"
             case .medical: "Lekarsko uverenje za oružje"
             case .carry: "Dozvola za nošenje oružja"
             case .ammo: "Odobrenje za nabavku municije"
@@ -142,6 +143,7 @@ final class WeaponDeadlines: ObservableObject {
         }
         var label: String {
             switch self {
+            case .licence: "Oružni list važi do"
             case .medical: "Lekarsko uverenje važi do"
             case .carry: "Dozvola za nošenje važi do"
             case .ammo: "Odobrenje za municiju važi do"
@@ -150,6 +152,7 @@ final class WeaponDeadlines: ObservableObject {
         }
         var question: String {
             switch self {
+            case .licence: "Oružni list važi do datuma sa kartice. Sačuvajte ga, a macOS vas podseća 90 i 30 dana ranije, da na vreme zatražite novu ispravu."
             case .medical: "Do kada važi lekarsko uverenje? Datum piše na uverenju iz ovlašćene zdravstvene ustanove (važi do 5 godina)."
             case .carry: "Do kada važi dozvola za nošenje oružja? Izdaje se na 5 godina (čl. 46)."
             case .ammo: "Do kada važi odobrenje za nabavku municije? Važi 12 meseci od izdavanja (čl. 36)."
@@ -159,6 +162,7 @@ final class WeaponDeadlines: ObservableObject {
         /// Days before the date when macOS reminds. The medical certificate is due 15 days before it expires (čl. 49).
         var days: [Int] {
             switch self {
+            case .licence: [90, 30, 0]
             case .medical: [75, 45, 15]
             case .carry: [60, 30, 0]
             case .ammo: [30, 0]
@@ -167,6 +171,7 @@ final class WeaponDeadlines: ObservableObject {
         }
         func message(_ until: Date) -> String {
             switch self {
+            case .licence: "Zahtev za novu ispravu podnesite u policijskoj upravi pre isteka. Isprave po ranijem zakonu važe do datuma na njima (čl. 112)."
             case .medical: "Novo lekarsko uverenje, ne starije od mesec dana, predajte u policiji najkasnije do \(ContractText.date(WeaponDeadlines.due(.medical, until))) (15 dana pre isteka starog, čl. 49)."
             case .carry: "Zahtev za novu dozvolu podnesite na vreme u policijskoj upravi."
             case .ammo: "Neiskorišćeno odobrenje se vraća policiji (čl. 36)."
@@ -177,6 +182,9 @@ final class WeaponDeadlines: ObservableObject {
         func suggestion(_ doc: CardDocument, today: Date = Date()) -> Date {
             let cal = Calendar.current
             switch self {
+            case .licence:
+                let f = DateFormatter(); f.dateFormat = "dd.MM.yyyy."
+                return f.date(from: doc.expiry) ?? cal.date(byAdding: .year, value: 5, to: today)!
             case .medical:
                 // tag 1680 is probably this date; offered, never saved by itself
                 let f = DateFormatter(); f.dateFormat = "dd.MM.yyyy."
@@ -209,7 +217,7 @@ final class WeaponDeadlines: ObservableObject {
 
     /// Which deadlines apply to this oružni list.
     nonisolated static func kinds(_ doc: CardDocument) -> [Kind] {
-        [.medical] + (WeaponCard.personalSafety(doc) ? [.carry, .ammo] : []) + (WeaponCard.sport(doc) ? [.sport] : [])
+        ((doc.daysLeft ?? -1) >= 0 ? [.licence] : []) + [.medical] + (WeaponCard.personalSafety(doc) ? [.carry, .ammo] : []) + (WeaponCard.sport(doc) ? [.sport] : [])
     }
 
     func date(_ kind: Kind, _ doc: CardDocument) -> Date? { dates[Self.id(kind, doc)] }

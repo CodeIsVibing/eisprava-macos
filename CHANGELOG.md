@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.51.0 (2026-12-12)
+
+- **Podsetnik za istek oružnog lista.** Oružni list sa rokom važenja dobija sopstveni podsetnik: datum se upisuje sam sa kartice, a macOS podseća 90 i 30 dana pre isteka i na dan isteka.
+- **Izvoz u Excel čuva svako oružje.** Lista očitanih dokumenata ranije je u Excel upisivala samo prvo oružje sa oružnog lista. Sada svako oružje ima svoje kolone („Oružje 2: Marka“, „Oružje 2: Fabrički broj“…).
+- **Oružni list u tekstovima aplikacije.** Poruka za nepoznatu karticu, prozor „O aplikaciji“, potvrda vraćanja rezervne kopije (sada pominje i evidenciju oružja) i README navode oružni list.
+
 ## v2.50.1 (2026-12-12)
 
 - **Izjava o obradi podataka obuhvata oružni list i evidenciju oružja.** Izjava u Podešavanja › Podaci sada navodi da se čita i oružni list, i da evidencija oružja čuva JMBG, broj isprave i prebivalište, jer to traži Zakon o oružju i municiji, trajno i šifrovano.

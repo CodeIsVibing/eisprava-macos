@@ -610,16 +610,21 @@ enum CSV {
     }
 
     /// Excel in Serbian locale expects ";" and a UTF-8 BOM.
+    /// Weapon groups repeat their labels, so each weapon gets its own columns ("Oružje 2: Marka").
+    static func column(_ g: FieldGroup, _ f: Field) -> String {
+        g.title.hasPrefix("Oružje ") ? "\(g.title.components(separatedBy: ":")[0]): \(f.label)" : f.label
+    }
+
     static func make(_ docs: [CardDocument]) -> Data {
         var columns = ["Dokument", "Očitano"]
-        for d in docs { for g in d.groups { for f in g.fields where !columns.contains(f.label) { columns.append(f.label) } } }
+        for d in docs { for g in d.groups { for f in g.fields where !columns.contains(column(g, f)) { columns.append(column(g, f)) } } }
         let time = DateFormatter()
         time.dateFormat = "dd.MM.yyyy. HH:mm"
         func cell(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         var lines = [columns.map(cell).joined(separator: ";")]
         for d in docs {
             var row = [d.kind.rawValue, time.string(from: d.readAt)]
-            let values = Dictionary(d.groups.flatMap(\.fields).map { ($0.label, $0.value) }, uniquingKeysWith: { a, _ in a })
+            let values = Dictionary(d.groups.flatMap { g in g.fields.map { (column(g, $0), $0.value) } }, uniquingKeysWith: { a, _ in a })
             row += columns.dropFirst(2).map { values[$0] ?? "" }
             lines.append(row.map(cell).joined(separator: ";"))
         }

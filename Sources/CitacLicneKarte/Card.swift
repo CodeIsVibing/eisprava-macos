@@ -21,7 +21,7 @@ enum CardError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unknownCard:
-            return "Ova kartica nije prepoznata. Aplikacija čita ličnu kartu, zdravstvenu knjižicu i saobraćajnu dozvolu sa čipom."
+            return "Ova kartica nije prepoznata. Aplikacija čita ličnu kartu, zdravstvenu knjižicu, saobraćajnu dozvolu i oružni list sa čipom."
         case .io(let what):
             return "Kartica nije pročitana do kraja (\(what)). Izvadite karticu i ubacite je ponovo."
         case .pinInvalid:

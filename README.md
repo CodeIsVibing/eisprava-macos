@@ -2,14 +2,14 @@
 
 Do verzije 2.31 aplikacija se zvala „Čitač lične karte“. Ažuriranje na novo ime je automatsko i čuva sve podatke.
 
-Aplikacija za macOS koja čita srpsku ličnu kartu, zdravstvenu knjižicu i saobraćajnu dozvolu sa čipom, prikazuje podatke i fotografiju, štampa ih i čuva kao PDF. Usput podešava Firefox za prijavu ličnom kartom na eUpravu i eFakturu (SEF).
+Aplikacija za macOS koja čita srpsku ličnu kartu, zdravstvenu knjižicu, saobraćajnu dozvolu i oružni list sa čipom, prikazuje podatke i fotografiju, štampa ih i čuva kao PDF. Usput podešava Firefox za prijavu ličnom kartom na eUpravu i eFakturu (SEF).
 
 Podaci ostaju na vašem Mac-u. Aplikacija ih nigde ne šalje.
 
 ## Zašto ova aplikacija
 
 - **Instalacija jednom komandom.** Nema kompajliranja, nema poruke „aplikacija je oštećena“ i nema dodatnih programa.
-- **Jedan program za sve kartice.** Stare i nove lične karte, lične karte za strance, zdravstvene knjižice i saobraćajne dozvole. Ne birate drajver prema datumu izdavanja kartice.
+- **Jedan program za sve kartice.** Stare i nove lične karte, lične karte za strance, zdravstvene knjižice, saobraćajne dozvole i oružne listove. Ne birate drajver prema datumu izdavanja kartice.
 - **Prijava ličnom kartom u svakom pregledaču**, bez aplikacije ConsentID na telefonu. Pogodno za firme u kojima više ljudi radi na istom računaru.
 - **ePorezi bez programa SmartBox.** PIN može da se unese u prozoru aplikacije, pa ne prolazi kroz web stranicu.
 - **Elektronski potpis PDF-a bez Adobe Acrobat-a**, u formatu koji Acrobat prepoznaje.
@@ -35,6 +35,7 @@ Potreban je macOS 13 (Ventura) ili noviji, na Apple Silicon ili Intel Mac-u (Mac
 - **Lična karta:** sve vrste od 2008. do danas, uključujući ličnu kartu za strance i dozvolu za boravak.
 - **Zdravstvena knjižica (RFZO):** podaci o osiguraniku, adresa, osnov osiguranja i nosilac osiguranja.
 - **Saobraćajna dozvola:** registarska oznaka, vlasnik, korisnik i podaci o vozilu.
+- **Oružni list:** vlasnik, isprava i svako oružje sa markom, modelom, fabričkim brojem i kalibrom. Čita se bez PIN-a; potpis MUP-a na podacima se proverava pri svakom čitanju.
 - **Štampa i PDF** u rasporedu kao zvanični izveštaj, sa nazivima polja na ćirilici ili latinici. Opcija „Štampaj odmah po čitanju kartice“ štampa svaku ubačenu karticu bez klika.
 - **Ćirilica ili latinica** za celu aplikaciju, podatke sa kartice i štampu, jednim izborom u Podešavanjima. Ćirilica je podrazumevana; imena programa, ekstenzije, tablice i marka vozila ostaju kao u originalu.
 - **Kopiranje jednim klikom:** klik na JMBG, adresu ili bilo koji podatak ga kopira.
@@ -43,6 +44,9 @@ Potreban je macOS 13 (Ventura) ili noviji, na Apple Silicon ili Intel Mac-u (Mac
 - **Lista očitanih dokumenata** sa izvozom u Excel (CSV). Klik na „Očitano“ otvara veći pregled sa pretragom.
 - **Upozorenje za istek:** narandžasto kada dokument ističe za manje od 60 dana, crveno kada je istekao. Saobraćajna dozvola bez roka važenja (nove kartice) piše se zeleno „bez roka važenja“; stara sa datumom se ne prikazuje kao istekla, jer ne mora da se menja.
 - **Saobraćajna dozvola:** svi podaci o vozilu i vlasniku, dugmad za ugovor o kupoprodaji vozila i komisionu prodaju sa već upisanim vozilom, kopiranje broja šasije i vodič „Promena vlasnika: korak po korak“ (overa, porez, osiguranje, MUP).
+- **Oružni list, alati za vlasnika:** spisak oružja i kalibara za kopiranje, napomene o obavezama po Zakonu o oružju i municiji (lekarsko uverenje, čuvanje, prijava promene adrese), vodič sa članovima zakona i podsetnici za istek oružnog lista, lekarskog uverenja, dozvole za nošenje, nabavku municije i sportsku potvrdu.
+- **Oružni list, obrasci:** izjava o nestanku ili krađi oružja, i za firme: komisiona prodaja oružja, prijemnica za servis, povraćaj delova, korisnik strelišta i prijava takmičenja. Vlasnik i oružje se upisuju sa kartice.
+- **Evidencija oružja** (Poslovni paket): za prodavnice, servisere, strelišta i klubove. Nabavka, prodaja, municija, komision, popravke, prepravke, strelište, posluga, čuvanje i članovi kluba, sa proverama iz zakona i podsetnikom za rok prijave od 15 dana. Evidencija je šifrovana i zaključana Touch ID-om, izvozi se u Excel i PDF.
 - **Podsetnik za registraciju:** datum isteka registracije nije na čipu, pa ga upišete jednom sa nalepnice. macOS vas podseća 30 i 7 dana pre isteka i na dan isteka, i kada je aplikacija zatvorena.
 - **Evidencija vozila:** za auto servise, vulkanizere, perionice i tehničke preglede. Vozilo se upisuje sa saobraćajne jednim klikom, a za svaki dolazak se beleže kilometraža i šta je urađeno. Telefon vlasnika, napomena, sledeći servis, rok registracije, pretraga po tablicama, filteri i izvoz u Excel. JMBG vlasnika se ne čuva. „Upiši u formu“ i sopstveni Word šabloni rade i sa podacima vozila.
 - **Radni nalog** za servis, sa vozilom sa saobraćajne ili iz evidencije, kvarom, radovima, delovima i cenom. Broj naloga raste sam.

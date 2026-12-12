@@ -144,7 +144,7 @@ struct CitacApp: App {
 enum About {
     static func show() {
         let credits = NSAttributedString(string: """
-        Čita ličnu kartu i zdravstvenu knjižicu sa čipom, štampa ih i podešava Firefox za prijavu na eUpravu.
+        Čita ličnu kartu, zdravstvenu knjižicu, saobraćajnu dozvolu i oružni list sa čipom, štampa ih i podešava Firefox za prijavu na eUpravu.
         Podaci ostaju na ovom Mac-u i ne šalju se nigde.
 
         Protokol kartica preuzet iz projekta Baš Čelik, © Nikola Ubavić, MIT licenca.
@@ -381,6 +381,8 @@ enum SelfTest {
         ok(WeaponBookCheck.warnings(okAmmo, licence: gun, person: a).isEmpty, "weapon book ammo for a registered calibre")
         var strange = okAmmo; strange.jmbg = "1111111111111"
         ok(WeaponBookCheck.warnings(strange, licence: gun, person: nil).contains { $0.contains("ne glasi na kupca") }, "weapon book licence of another person")
+        let both = String(decoding: CSV.make([WeaponCard.demo()]), as: UTF8.self)
+        ok(both.contains("Oružje 2: Marka") && both.contains("CRVENA ZASTAVA") && both.contains("ZASTAVA") && both.contains("B654321"), "read list CSV keeps every weapon")
         let wcsv = String(decoding: WeaponBook.csv(wb2.entries), as: UTF8.self).components(separatedBy: "\r\n")
         ok(wcsv.count == 3 && wcsv[0].contains("JMBG") && wcsv[1].contains("Prodaja oružja") && wcsv[1].contains("\"ne\"")
            && WeaponBook.year(wb2.entries, Calendar.current.component(.year, from: Date()) - 5).isEmpty, "weapon book CSV")
@@ -828,7 +830,8 @@ enum SelfTest {
             let soon = DateComponents(calendar: .current, year: 2030, month: 6, day: 1).date!
             check(ContractText.date(WeaponDeadlines.due(.medical, until)) == "15.06.2030." && WeaponDeadlines.status(.medical, until, today: soon).1 == .orange
                   && WeaponDeadlines.status(.medical, until, today: DateComponents(calendar: .current, year: 2030, month: 6, day: 20).date!).1 == .red
-                  && WeaponDeadlines.status(.ammo, until, today: soon).1 == .orange && WeaponDeadlines.kinds(demoGun) == [.medical]
+                  && WeaponDeadlines.status(.ammo, until, today: soon).1 == .orange && WeaponDeadlines.kinds(demoGun) == [.licence, .medical]
+                  && ContractText.date(WeaponDeadlines.Kind.licence.suggestion(demoGun)) == "15.03.2029."
                   && ContractText.date(WeaponDeadlines.Kind.medical.suggestion(demoGun, today: soon)) == "01.06.2035."
                   && ContractText.date(WeaponDeadlines.Kind.medical.suggestion(demoGun, today: soon.addingTimeInterval(-86400 * 1500))) == "15.03.2029.", "weapon deadlines")
             check(WeaponCard.typeText("PUS-LOV-KAR-KUG") == "Puška lovačka karabin kuglara"

@@ -201,10 +201,10 @@ Kada državna stranica koju aplikacija koristi skrivena (kazne, provere, ePorezi
 
 `CardReminders` (Checks.swift, UserDefaults `cardReminders`): lična karta 60 i 14 dana, zdravstvena 30 i 7 dana pre isteka kartice; id obaveštenja `id-expiry-…` / `card-expiry-…` + broj dana (šema lične karte iz v2.41.0 zadržana, `adopt` ih uvodi u spisak). Registracije vozila ostaju u `RegistrationReminders`, uz nazive (`registrationUntilLabels`) od v2.43.0. `SavedReminders` na dnu ekrana „Provere“ prikazuje sve i uklanja ih.
 
-### TODO: snimiti saobraćajnu i oružni list kao virtuelne kartice
+### TODO: snimiti saobraćajnu kao virtuelnu karticu
 
 - [ ] **Saobraćajna dozvola:** kada je korisnik ubaci, odmah `eIsprava --dump`, pa `--virtual-compare --virtual-card=Saobraćajna` (podsetiti korisnika; odluka 08.12.2026). Zatim na virtuelnoj saobraćajnoj proveriti polisu (UOS) i parking.
-- [ ] **Oružni list:** isto, kada ga donese; aplikacija ga još ne čita (TODO-ORUZNI-LIST.md), snimak služi za razvoj.
+- [x] **Oružni list:** snimljen 12.12.2026 (vlasnik dao dozvolu); aplikacija ga čita od v2.46.0. Detalji u TODO-ORUZNI-LIST.md.
 
 ### Virtuelne kartice za testiranje: urađeno u v2.42.0 (odluka korisnika 08.12.2026)
 
@@ -213,7 +213,7 @@ Prave kartice korisnika se snimaju lokalno, da se aplikacija testira i kada kart
 - Snimanje: `/Applications/eIsprava.app/Contents/MacOS/eIsprava --dump` (kartica u čitaču, aplikacija zatvorena). Samo komande za čitanje (A4/B0/B2/C0/CA), PIN se ne šalje. Brz snimak traje oko 6 min. Fajl ide u `~/Documents/eIsprava snimci kartica/` (AES-GCM, chmod 600), ključ u `~/Documents/kredencijali/eIsprava-snimci-kartica-kljuc`. U imenu fajla su vreme i vrsta dokumenta.
 - Korišćenje: `--virtual-card` (najnoviji snimak), `--virtual-card=Lična|Zdravstvena|Saobraćajna|<putanja>`. `CardMonitor` tada ne prati čitač; `withCard` čita snimak, pa rade i sertifikati. Potpis ne radi (privatni ključ ne izlazi sa čipa), PIN brojač nije dostupan. Radi i u debug build-u (ne treba entitlement).
 - Provera snimka: `--virtual-compare --virtual-card=Lična` sa pravom karticom u čitaču (potpisana app). Izlaz: vrsta, broj polja, fotografija, nazivi polja koja se razlikuju.
-- Snimljeno: lična karta korisnika 08.12.2026 (4 aplikacije, 19 fajlova, poklapa se sa karticom: 13/13 polja, ista fotografija). Postoji i stariji snimak lične karte od 06.12.2026. Zdravstvena knjižica korisnika 08.12.2026 (6 aplikacija, 11 fajlova, snimanje 11 min, 23/23 polja, ista fotografija). Sledeće: saobraćajna, oružni list (kada ih korisnik donese). Snimci se brišu kada korisnik kaže.
+- Snimljeno: lična karta korisnika 08.12.2026 (4 aplikacije, 19 fajlova, poklapa se sa karticom: 13/13 polja, ista fotografija). Postoji i stariji snimak lične karte od 06.12.2026. Zdravstvena knjižica korisnika 08.12.2026 (6 aplikacija, 11 fajlova, snimanje 11 min, 23/23 polja, ista fotografija). Oružni list 12.12.2026 (pozajmljena kartica, vraćena; anonimna kopija služi za internu proveru). Sledeće: saobraćajna (kada je korisnik donese). Snimci se brišu kada korisnik kaže.
 
 ### Provere u javnim registrima: urađeno u v2.41.0 (besplatno, odluka korisnika 08.12.2026: „napravi sve“)
 
@@ -271,9 +271,9 @@ Sve koriste podatke koje aplikacija već čita sa lične karte. Kasnije, po povr
 
 ### Preskočeno (ne može da se uradi)
 
-- **Oružni list i dozvola za nošenje oružja:** sadržaj kartice nije javno poznat i nemamo karticu. Plan rada i istraživanje (05.12.2026): [TODO-ORUZNI-LIST.md](TODO-ORUZNI-LIST.md).
 - **Izabrani lekar i overa knjižice:** nisu zapisani na kartici. Od v2.41.0 se proveravaju na rfzo.rs preko dijaloga samog sajta (ekran „Provere“), bez ključa u aplikaciji.
 
+- **Oružni list:** urađeno u v2.46.0 do v2.51.0 (čitanje, provera potpisa MUP-a, alati za vlasnika, obrasci, evidencija oružja). Otvoreno samo ono za šta treba nova kartica ili propis: [TODO-ORUZNI-LIST.md](TODO-ORUZNI-LIST.md).
 - **Saobraćajna dozvola:** urađeno u v2.3.0 (BER format iz Baš Čelika). Proveriti na pravoj saobraćajnoj sa `--probe` čim bude dostupna.
 - **Overa zdravstvene knjižice sa RFZO-a:** urađeno u v2.41.0 (ekran „Provere“).
 - **Potpis više dokumenata, Word/ODT/RTF/TXT/HTML u PDF pa potpis, vidljiv pečat potpisa:** urađeno u v2.15.0.

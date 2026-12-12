@@ -148,3 +148,7 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 - Nova ekonomija, frustracije pri zameni: https://novaekonomija.rs/vesti-iz-zemlje/zamena-oruznih-listova-slozen-nejasan-i-skup-proces
 - Lorist forum, čekanje odobrenja: https://www.lorist.co.rs/forum/index.php?topic=7758.0
 - MUP, oružje i aplikacija CEDO: https://www.mup.rs/wps/portal/sr/gradjani/dokumenta/
+
+## Zaokruženo 12.12.2026 (v2.51.0)
+
+Bez kartice je urađeno sve što može: podsetnik za istek oružnog lista, izvoz svakog oružja u Excel i oružni list u tekstovima aplikacije i README-u. Otvorene stavke iznad traže novu karticu (fotografija polja, CEDO, ostale vrste isprava) ili novi propis (jedinstvena evidencija MUP-a, pravilnici). Kada stignu, kreće se odatle.

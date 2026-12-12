@@ -209,7 +209,7 @@ enum Backup {
             let p = try open(data, password: pw)
             let confirm = NSAlert()
             confirm.messageText = t("Zameniti evidenciju na ovom računaru?")
-            confirm.informativeText = t("Kopija od \(ContractText.date(p.created)) zamenjuje članove, vozila i dolaske na ovom računaru. Sadašnji podaci idu u Kantu, odakle mogu da se vrate. Aplikacija se zatim ponovo otvara.")
+            confirm.informativeText = t("Kopija od \(ContractText.date(p.created)) zamenjuje članove, vozila, dolaske i evidenciju oružja na ovom računaru. Sadašnji podaci idu u Kantu, odakle mogu da se vrate. Aplikacija se zatim ponovo otvara.")
             confirm.addButton(withTitle: t("Zameni")); confirm.addButton(withTitle: t("Otkaži"))
             guard confirm.runModal() == .alertFirstButtonReturn else { return nil }
             try restore(p, into: HistoryStore.dir)
