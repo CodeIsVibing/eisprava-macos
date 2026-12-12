@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.48.0 (2026-12-12)
+
+- **Rokovi za vlasnika oružja sa podsetnikom.** Na ekranu oružnog lista upisuje se jednom do kada važi lekarsko uverenje, a macOS podseća 75, 45 i 15 dana pre isteka, jer se novo uverenje predaje najkasnije 15 dana ranije. Za oružje za ličnu bezbednost isto važi za dozvolu za nošenje i odobrenje za municiju, a za sportsko oružje za dvogodišnji dokaz o aktivnosti do 31. januara. Za lekarsko uverenje aplikacija predlaže datum sa kartice.
+- **Šta zakon traži za ovo oružje.** Napomene prema oružju sa kartice: kako se čuva oružje i municija (sef, kasa ili metalni orman od pet komada), koliko metaka sme za ličnu bezbednost, rok za višak municije 18.07.2027. i do kada važi oružni list. Aplikacija upozorava kada adresa na oružnom listu nije ista kao na ličnoj karti istog vlasnika, jer se oružni list posle selidbe nosi u policiju u roku od 15 dana.
+- **Kalibri za municiju.** Svaki kalibar sa oružnog lista jednom, uz oružje kome pripada.
+- **Vodiči korak po korak:** prodaja oružja, promena adrese, nestanak, nasleđe, čuvanje, posluga, lekarsko uverenje, servis i prepravka, i rokovi novog zakona 2027. Svaki korak navodi član zakona.
+- **Kopiraj spisak oružja** kopira broj oružnog lista i svako oružje sa markom, kalibrom i fabričkim brojem, za prijavu nestanka, osiguranje ili lovačko udruženje.
+- **Oružni list bez datuma važenja** prikazuje se kao „Oružni list bez roka važenja“, kako je u novom zakonu.
+
 ## v2.47.0 (2026-12-12)
 
 - **Provera MUP potpisa na oružnom listu.** Aplikacija proverava sva tri potpisa sa kartice: podatke o dokumentu, vlasniku i fotografiji, adresu i spisak oružja. Za svaki deo piše da li ga je potpisao MUP i da li su podaci ostali nepromenjeni. Potpis službenika koji je upisao oružje važi i kada je njegov sertifikat u međuvremenu istekao, kao kod pasoša, i to piše uz potpis. Provera radi bez interneta i bez PIN-a.

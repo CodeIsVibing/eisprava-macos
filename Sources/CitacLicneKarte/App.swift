@@ -280,6 +280,8 @@ enum SelfTest {
         }
         // Weapon sale: the weapon comes from the oruzni list by its number, a list in someone else's name is flagged
         draft.start(ContractTemplate.weaponSale); draft.take(a); draft.take(second); draft.take(WeaponCard.demo())
+        ok(draft.notice?.contains("2 komada") == true, "weapon list of the seller: \(draft.notice ?? "")")
+        draft.start(ContractTemplate.weaponSale); draft.take(second); draft.take(a); draft.take(WeaponCard.demo())
         ok(draft.notice?.contains("ne glasi na prodavca") == true, "weapon list of another owner flagged: \(draft.notice ?? "")")
         draft.values["which"] = "2"; draft.values["price"] = "600"; draft.values["approval"] = "03/1-1234/26"
         let gunTxt = (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
@@ -720,7 +722,27 @@ enum SelfTest {
             let gunWord = WordTemplate.values(demoGun)
             check(gunWord["oruzje_2_marka"] == "CRVENA ZASTAVA" && gunWord["kalibar"] == "12 / 12" && gunWord["broj_komada_oruzja"] == "2"
                   && gunWord["broj_dokumenta"] == "012345678" && gunWord["prebivaliste"]?.hasPrefix("САВСКИ ВЕНАЦ") == true, "weapon word marks \(gunWord.filter { $0.key.hasPrefix("oruzje_1") })")
-            check(AutoType.values(demoGun, fields: ["Ime", "Prezime", "JMBG", "Broj dokumenta", "Mesto rođenja"]) == ["ПЕТАР", "ПЕТРОВИЋ", "0101980710123", "012345678", "БЕОГРАД"], "weapon typing")
+            check(AutoType.values(demoGun, fields: ["Ime", "Prezime", "JMBG", "Broj dokumenta", "Mesto rođenja"]) == ["ПЕТАР", "ПЕТРОВИЋ", "0101990710020", "012345678", "БЕОГРАД"], "weapon typing")
+            // Owner tools: weapons, calibres, the law's notes, deadlines and the address check
+            check(WeaponCard.items(demoGun).map(\.serial) == ["A123456", "B654321"] && WeaponCard.calibers(demoGun).map(\.caliber) == ["12", "7,62X39"]
+                  && WeaponCard.listText(demoGun).contains("2. CRVENA ZASTAVA M-70") && !WeaponCard.personalSafety(demoGun)
+                  && Script.plain("Лична безбедност") == "LICNA BEZBEDNOST" && Script.plain("Đorđe") == "DJORDJE", "weapon items \(WeaponCard.calibers(demoGun))")
+            let gunNotes = WeaponAdvice.notes(demoGun).map(\.text)
+            check(gunNotes.contains { $0.contains("važi do 15.03.2029.") } && gunNotes.contains { $0.contains("uz oružni list, samo za kalibre") }
+                  && !gunNotes.contains { $0.contains("100 metaka") } && !WeaponAdvice.notes(demoGun).contains(where: \.warn), "weapon notes \(gunNotes)")
+            let sameOwner = CardDocument(kind: .id, givenName: "Петар", surname: "Петровић", personalNumber: "0101990710020", photo: nil, expiry: "",
+                                         groups: [FieldGroup(title: "", fields: [Field(label: "Prebivalište i adresa stana", value: "BEOGRAD, VRAČAR, KRUNSKA 12/3/7")])])
+            let moved = CardDocument(kind: .id, givenName: "Петар", surname: "Петровић", personalNumber: "0101990710020", photo: nil, expiry: "",
+                                     groups: [FieldGroup(title: "", fields: [Field(label: "Prebivalište i adresa stana", value: "NOVI SAD, BULEVAR OSLOBOĐENJA 5")])])
+            check(WeaponAdvice.addressMismatch(demoGun, idCard: sameOwner) == nil && WeaponAdvice.addressMismatch(demoGun, idCard: moved) != nil
+                  && WeaponAdvice.notes(demoGun, idCard: moved).contains { $0.warn && $0.text.contains("15 dana") }, "weapon address check")
+            let until = DateComponents(calendar: .current, year: 2030, month: 6, day: 30).date!
+            let soon = DateComponents(calendar: .current, year: 2030, month: 6, day: 1).date!
+            check(ContractText.date(WeaponDeadlines.due(.medical, until)) == "15.06.2030." && WeaponDeadlines.status(.medical, until, today: soon).1 == .orange
+                  && WeaponDeadlines.status(.medical, until, today: DateComponents(calendar: .current, year: 2030, month: 6, day: 20).date!).1 == .red
+                  && WeaponDeadlines.status(.ammo, until, today: soon).1 == .orange && WeaponDeadlines.kinds(demoGun) == [.medical]
+                  && ContractText.date(WeaponDeadlines.Kind.medical.suggestion(demoGun, today: soon)) == "01.06.2035."
+                  && ContractText.date(WeaponDeadlines.Kind.medical.suggestion(demoGun, today: soon.addingTimeInterval(-86400 * 1500))) == "15.03.2029.", "weapon deadlines")
             check(WeaponCard.typeText("PUS-LOV-KAR-KUG") == "Puška lovačka karabin kuglara"
                   && WeaponCard.typeText("PUSKA-MALOKALIB") == "Puška malokalibarska" && WeaponCard.typeText("PUS-XYZ") == nil
                   && demoGun.field("Šifra vrste") == "PUS-LOV-2C-BOKE" && demoGun.field("Vrsta") == "Puška lovačka dvocevka bokerica", "weapon type text")

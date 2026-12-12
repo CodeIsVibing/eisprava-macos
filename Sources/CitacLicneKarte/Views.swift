@@ -576,6 +576,7 @@ struct DocumentView: View {
                 }
                 if doc.kind == .medical { medicalNote }
                 if doc.kind == .vehicle { vehicleNote.sheet(isPresented: $showGuide) { OwnershipGuide() } }
+                if doc.kind == .weapon { WeaponNote(doc: doc) }
                 if ![.medical, .vehicle, .weapon].contains(doc.kind),
                    doc.loginCertificate != nil || pinTries != nil {
                     CertificatePanel(doc: doc, pinTries: pinTries)
@@ -794,6 +795,8 @@ struct ValidityChip: View {
             if doc.kind == .vehicle {
                 return doc.expiry == VehicleCard.noEnd ? ("Saobraćajna bez roka važenja", .green) : ("Na kartici: važi do \(doc.expiry)", .secondary)
             }
+            // New oružni lists have no end date (čl. 22-24); the medical certificate and the carrying permit do.
+            if doc.kind == .weapon && doc.daysLeft == nil { return ("Oružni list bez roka važenja", .green) }
             guard let days = doc.daysLeft else { return ("Važi do: \(doc.expiry)", .secondary) }
             if days < 0 { return ("Istekla \(doc.expiry)", .red) }
             if days <= 60 { return ("Ističe za \(days) \(days == 1 ? "dan" : "dana") (\(doc.expiry))", .orange) }

@@ -69,26 +69,26 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 ### 1. Prikaz kartice (kao za ličnu kartu i saobraćajnu)
 - [x] Ekran oružnog lista: vlasnik, vrsta isprave, za svako oružje kategorija, marka, model, kalibar i fabrički broj, izdavalac, datumi (v2.46.0).
 - [x] Više komada oružja na jednom listu prikazati kao listu (grupa po komadu, v2.46.0).
-- [ ] Kopiranje fabričkog broja jednim klikom.
-- [ ] Dozvola za nošenje: rok važenja pet godina (čl. 46), zelena, žuta ili crvena oznaka kao kod lične karte.
-- [ ] Isprave izdate po starom zakonu važe do datuma na njima (čl. 112). Nove nemaju rok. Prikazati to tačno, bez lažnog „isteklo“.
+- [x] Kopiranje fabričkog broja jednim klikom (klik na polje kopira, od v2.46.0), plus „Kopiraj spisak oružja“ (v2.48.0).
+- [x] Dozvola za nošenje: rok pet godina (čl. 46), datum sa podsetnikom i bojom, za oružje za ličnu bezbednost (v2.48.0).
+- [x] Isprave izdate po starom zakonu važe do datuma na njima (čl. 112), nove nemaju rok: „Oružni list bez roka važenja“ kad datuma nema (v2.48.0).
 - [x] „Upiši u formu“ (⌃⌥V) i Word šabloni: polja oružnog lista, oznake `oruzje_N_*` (v2.47.0).
 - [x] Self-test sa izmišljenim podacima i demo kartica za snimke ekrana (v2.47.0).
 
 ### 2. Podsetnici za vlasnika
-- [ ] Lekarsko uverenje: važi do pet godina, novo se predaje najkasnije 15 dana pre isteka (čl. 14, 49). Datum se upisuje jednom, podsetnik 60, 30 i 15 dana ranije.
-- [ ] Dozvola za nošenje: podsetnik pre isteka.
-- [ ] Sportsko oružje: dokaz o takmičenju ili članstvu svake druge godine do 31. januara (čl. 49).
-- [ ] Prelazni rok: višak municije preko 100 komada predati ili prodati u roku od tri meseca od 18.04.2027 (čl. 120). Jednokratna napomena za oružje za ličnu bezbednost.
-- [ ] Odobrenje za nabavku municije važi 12 meseci (čl. 36): podsetnik pre isteka.
+- [x] Lekarsko uverenje: važi do pet godina, novo se predaje najkasnije 15 dana pre isteka (čl. 14, 49). Datum se upisuje jednom (predlog iz taga 1680), podsetnik 75, 45 i 15 dana pre isteka (v2.48.0).
+- [x] Dozvola za nošenje: podsetnik 60 i 30 dana pre isteka i na dan (v2.48.0).
+- [x] Sportsko oružje: dokaz o takmičenju ili članstvu svake druge godine do 31. januara (čl. 49), rok sa podsetnikom (v2.48.0).
+- [x] Prelazni rok: višak municije preko 100 komada predati ili prodati do 18.07.2027 (čl. 120), napomena za oružje za ličnu bezbednost (v2.48.0).
+- [x] Odobrenje za nabavku municije važi 12 meseci (čl. 36): podsetnik pre isteka (v2.48.0).
 
 ### 3. Vodiči korak po korak (kao „Promena vlasnika“ za vozila)
-- [ ] Prodaja oružja drugom licu: ugovor u pisanom obliku sa overom kod javnog beležnika, kupac mora da ima odobrenje za nabavku, registracija u roku od osam dana (čl. 33).
-- [ ] Promena adrese: oružni list se nosi u policiju u roku od 15 dana (čl. 23).
-- [ ] Nestanak oružja ili oružnog lista: prijava najkasnije za 24 sata (čl. 55).
-- [ ] Nasleđe: policija preuzima oružje, naslednik ima godinu dana od pravnosnažnog rešenja o nasleđivanju (čl. 53).
-- [ ] Čuvanje: municija odvojeno od oružja, zaključana; za pet i više komada vatrenog oružja metalna kasa ili orman (čl. 37, 43).
-- [ ] Posluga: kome i pod kojim uslovima sme da se pozajmi oružje (čl. 45).
+- [x] Prodaja oružja drugom licu (čl. 33), vodič (v2.48.0).
+- [x] Promena adrese (čl. 23): vodič i upozorenje kada se adresa na oružnom listu razlikuje od lične karte istog vlasnika (v2.48.0).
+- [x] Nestanak oružja ili oružnog lista (čl. 55), vodič sa kopiranjem spiska oružja (v2.48.0).
+- [x] Nasleđe (čl. 53), vodič (v2.48.0).
+- [x] Čuvanje (čl. 37, 43): vodič i napomena prema broju i kategoriji oružja sa kartice (v2.48.0).
+- [x] Posluga (čl. 45), vodič (v2.48.0). Dodati i vodiči za lekarsko uverenje, servis (čl. 60) i prelazne rokove 2027.
 
 ### 4. Obrasci i ugovori
 - [x] Ugovor o kupoprodaji oružja (prodavac sa oružnog lista, kupac sa lične karte, oružje sa kartice), sa napomenom o overi kod javnog beležnika i broju odobrenja kupca (v2.47.0).
