@@ -192,6 +192,10 @@ Termin kod MUP-a se zakazuje iz eIsprave. Korisnik ne vidi stranicu eUprave: usl
 - Lozinka se ne čuva. Korisničko ime se pamti kao kod ePoreza.
 - Paket (odluka korisnika 11.12.2026): **besplatno** je rok važenja na ekranu kartice, dugme „Zakaži termin“, zakazivanje za sebe i za članove porodice (do 4, sa sačuvanim podacima), spisak šta se nosi i uplatnica za takse sa IPS QR kodom (ako iznosi i računi mogu pouzdano da se dobiju); **Lični** su podsetnici sa radnjom (klik vodi na zakazivanje) i „Moji termini“ sa podsetnikom dan pre.
 
+### TODO: ePorezi i eUprava, prikaz u aplikaciji (zadatak korisnika 08.12.2026)
+
+Panel sa eID prijavom (ConsentID) postoji od v2.52.0 (Portals.swift). Ostaje prikaz stanja poreza i staža u aplikaciji umesto stranice portala. Čeka prvu pravu prijavu, a ona čeka aktivaciju ConsentID-a: sve ConsentID stavke su zajedno u PROVERE.md, B2. Ako korisnik ne aktivira ConsentID, za ePorezi ostaje prijava ličnom kartom preko SmartBox zamene (PIN), a eUprava prima i korisničko ime sa lozinkom.
+
 ### TODO: nadzor skrivenih stranica (odluka korisnika 11.12.2026)
 
 Kada državna stranica koju aplikacija koristi skrivena (kazne, provere, ePorezi, eUprava, zakazivanje i sve buduće) promeni izgled, vlasniku stiže mejl na vreme.

@@ -23,11 +23,13 @@ Idemo odozgo nadole. Posle svakog koraka štikliramo ga ovde i upisujemo rezulta
 - [ ] A8. Saobraćajna i zdravstvena (4.10): ti ubacuješ kartice i upisuješ šta nedostaje.
 - [ ] A9. Kazne i registri (4.11, 4.12): ti prepisuješ slike, ja pratim rezultat i greške.
 - [ ] A10. Knjigovođa i banka (2, 3): ja pišem mejlove sa pitanjima, ti ih šalješ. Odgovore upisujemo ispod pitanja.
-- [ ] A11. Prijava na ePorezi i eUpravu preko panela (v2.52.0): lična karta u čitaču, „Provere“, pa „Stanje poreza (ePorezi)“. Ti potvrdiš prijavu u aplikaciji ConsentID na telefonu, ja proveravam da se otvori poreska kartica i da isti panel posle otvori „Staž i matični podaci (eUprava)“ bez nove prijave. Ako prijava ne prođe zato što ConsentID nije podešen, panel treba da vodi na postojeći vodič „Potpis u oblaku“ (generisanje parametara na eid.gov.rs); taj link se dodaje samo ako se pokaže da fali.
 
 **Faza B: posle MUP-a, tek kada eIsprava pokaže 3 pokušaja PIN-a**
 - [ ] B1. Prijava u tri pregledača i na četiri portala (4.1).
-- [ ] B2. Registracija na eid.gov.rs karticom i aktivacija ConsentID-a na telefonu.
+- [ ] B2. ConsentID, sve stavke zajedno (premešteno 12.12.2026: A11 ne može pre aktivacije ConsentID-a).
+  - [ ] B2.1 Registracija na eid.gov.rs karticom i aktivacija ConsentID-a na telefonu. Android aplikacija: https://play.google.com/store/apps/details?id=nl.aeteurope.mpki.gui (link sa eid.gov.rs). QR kod ili parametre za aktivaciju daje eID nalog posle prijave karticom (PIN samo kada je brojač 3) ili šalter za registraciju.
+  - [ ] B2.2 (bivši A11) Prijava na ePorezi i eUpravu preko panela (v2.52.0): lična karta u čitaču, „Provere“, pa „Stanje poreza (ePorezi)“. Ti potvrdiš prijavu u aplikaciji ConsentID na telefonu, ja proveravam da se otvori poreska kartica i da isti panel posle otvori „Staž i matični podaci (eUprava)“ bez nove prijave. Ako prijava ne prođe zato što ConsentID nije podešen, panel treba da vodi na postojeći vodič „Potpis u oblaku“ (generisanje parametara na eid.gov.rs); taj link se dodaje samo ako se pokaže da fali.
+  - [ ] B2.3 Prikaz stanja poreza i staža u aplikaciji: tokom B2.2 aplikacija se pokreće sa `EIS_PORTAL_LOG=1` i beleži samo strukturu stranica (putanje, nazivi kolona, duži nizovi cifara zamenjeni sa `#`). Iz toga ja pravim prikaz poreza i staža u aplikaciji umesto stranice portala.
 - [ ] B3. Potpis PDF-a i provera u Adobe Reader-u (4.5).
 - [ ] B4. eFaktura na demo okruženju (1).
 
