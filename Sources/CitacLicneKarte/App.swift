@@ -276,7 +276,7 @@ enum SelfTest {
             draft.start(tpl); draft.take(a); draft.take(second)
             for i in tpl.inputs where i.kind != .date { draft.values[i.key] = i.kind == .amount ? "1500" : "Probni tekst" }
             let txt = (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
-            ok(txt.contains("Marija") && txt.contains("Petar") && !txt.contains("\\("), "template \(tpl.id)")
+            ok((txt.contains("Marija") && txt.contains("Petar") || !tpl.roles.contains { $0.kind == .person }) && !txt.contains("\\("), "template \(tpl.id)")
         }
         // Weapon sale: the weapon comes from the oruzni list by its number, a list in someone else's name is flagged
         draft.start(ContractTemplate.weaponSale); draft.take(a); draft.take(second); draft.take(WeaponCard.demo())
@@ -290,6 +290,36 @@ enum SelfTest {
         if let dir = ProcessInfo.processInfo.environment["CITAC_DUMP_FORMS"], let pdf = try? draft.pdf() {
             try? pdf.write(to: URL(fileURLWithPath: dir).appendingPathComponent("weapon-sale.pdf"))
         }
+        // Weapon forms: owner and weapon from the oruzni list, deadlines counted from the dates, range checks
+        let pdfText = { (name: String) -> String in
+            if let dir = ProcessInfo.processInfo.environment["CITAC_DUMP_FORMS"], let pdf = try? draft.pdf() {
+                try? pdf.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).pdf"))
+            }
+            return (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
+        }
+        draft.start(ContractTemplate.weaponPartReturn); draft.take(WeaponCard.demo())
+        draft.values["which"] = "1"; draft.values["part"] = "cev, oznaka 777"
+        draft.dates["repaired"] = DateComponents(calendar: .current, year: 2027, month: 2, day: 25).date!
+        let partTxt = pdfText("gunpart")
+        ok(partTxt.contains("05.03.2027.") && partTxt.contains("ZP-91") && partTxt.contains("012345678") && partTxt.contains("0101990710020"), "weapon part return: \(partTxt.prefix(400))")
+        draft.start(ContractTemplate.weaponLoss); draft.take(WeaponCard.demo())
+        let lossTxt = pdfText("gunloss")
+        ok(lossTxt.contains("ZP-91") && lossTxt.contains("M-70") && lossTxt.contains("IZJAVA O NESTANKU ORUŽJA"), "weapon loss lists all")
+        draft.start(ContractTemplate.weaponService); draft.take(WeaponCard.demo()); draft.values["which"] = "2"; draft.values["complaint"] = "zaglavljuje"
+        let svcTxt = pdfText("gunservice")
+        ok(svcTxt.contains("M-70") && !svcTxt.contains("ZP-91") && svcTxt.contains("8 dana"), "weapon service")
+        draft.start(ContractTemplate.weaponConsignment); draft.take(second); draft.take(a); draft.take(WeaponCard.demo())
+        ok(draft.notice?.contains("ne glasi na prodavca") == true, "weapon consignment owner check")
+        draft.start(ContractTemplate.contestNotice); draft.dates["due"] = DateComponents(calendar: .current, year: 2027, month: 5, day: 20).date!
+        ok(pdfText("contest").contains("17.05.2027."), "contest 72 hours")
+        draft.start(ContractTemplate.rangeUser); draft.take(a)
+        let rangeBefore = draft.notice
+        draft.take(WeaponCard.demo())
+        ok(rangeBefore == nil && draft.text("licence") == "Korisnik ima oružni list" && !pdfText("range").contains("upoznao"), "range user with licence")
+        let teen = CardDocument(kind: .id, givenName: "A", surname: "B", personalNumber: "1", photo: nil, expiry: "01.01.2035.",
+                                groups: [FieldGroup(title: "", fields: [Field(label: "Datum rođenja", value: "01.06.2010.")])])
+        ok(WeaponForms.rangeNotice(teen, today: DateComponents(calendar: .current, year: 2027, month: 1, day: 1).date!)?.contains("16 godina") == true
+           && WeaponForms.rangeNotice(teen, today: DateComponents(calendar: .current, year: 2028, month: 7, day: 1).date!) == nil, "range age check")
         // Forms for firms: every one renders, choices keep their value, the clerk signs, the member form has no JMBG
         ok(ContractDraft.ordered(business: true).count == ContractTemplate.business.count
            && Set(ContractTemplate.business.map(\.id)).isDisjoint(with: ContractTemplate.all.map(\.id)), "business forms listed apart")

@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.49.0 (2026-12-12)
+
+- **Šest novih obrazaca za oružje.** Svi uzimaju podatke sa kartica u čitaču:
+  - **Izjava o nestanku oružja** za vlasnika: oružni list daje vlasnika i sve oružje, upisuje se samo kada, gde i kako. Nestanak se prijavljuje policiji najkasnije za 24 sata.
+  - **Komisiona prodaja oružja** između vlasnika i prodavnice, sa proverom da oružni list glasi na vlasnika.
+  - **Prijemnica oružja za servis** i **Potvrda o vraćenom delu oružja** za servisere. Potvrda navodi tačan datum do kog vlasnik predaje zamenjeni deo policiji (8 dana od popravke).
+  - **Korisnik strelišta**: podaci koje strelište mora da vodi za svakog korisnika i izjava o bezbednom rukovanju. Aplikacija upozorava kada korisnik nema 18 godina ili mu je lična karta istekla. Kada se ubaci i oružni list korisnika, obrazac beleži da upoznavanje sa rukovanjem nije obavezno.
+  - **Obaveštenje o takmičenju** za policiju, sa izračunatim rokom od 72 sata pre početka.
+- **Na ekranu oružnog lista** su dugmad za izjavu o nestanku, komisionu prodaju i prijemnicu za servis.
+
 ## v2.48.0 (2026-12-12)
 
 - **Rokovi za vlasnika oružja sa podsetnikom.** Na ekranu oružnog lista upisuje se jednom do kada važi lekarsko uverenje, a macOS podseća 75, 45 i 15 dana pre isteka, jer se novo uverenje predaje najkasnije 15 dana ranije. Za oružje za ličnu bezbednost isto važi za dozvolu za nošenje i odobrenje za municiju, a za sportsko oružje za dvogodišnji dokaz o aktivnosti do 31. januara. Za lekarsko uverenje aplikacija predlaže datum sa kartice.

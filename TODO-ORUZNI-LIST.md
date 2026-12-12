@@ -92,9 +92,10 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 
 ### 4. Obrasci i ugovori
 - [x] Ugovor o kupoprodaji oružja (prodavac sa oružnog lista, kupac sa lične karte, oružje sa kartice), sa napomenom o overi kod javnog beležnika i broju odobrenja kupca (v2.47.0).
-- [ ] Izjava o upoznavanju sa bezbednim rukovanjem za strelište, za potpis korisnika.
-- [ ] Prijemnica i radni nalog za servis oružja (proširiti postojeći radni nalog).
-- [ ] Komisiona prodaja oružja: ugovor i evidencija (čl. 94 stav 2).
+- [x] „Korisnik strelišta“: evidencija iz čl. 96 i izjava o bezbednom rukovanju, provera 18 godina i važenja lične karte, oružni list u čitaču označava da upoznavanje nije obavezno (v2.49.0).
+- [x] „Prijemnica oružja za servis“ i „Potvrda o vraćenom delu oružja“ sa rokom od 8 dana (čl. 60) (v2.49.0).
+- [x] Komisiona prodaja oružja: ugovor (v2.49.0); evidencija u tački 5.
+- [x] „Izjava o nestanku oružja“ za vlasnika, sa svim oružjem sa kartice (čl. 55) (v2.49.0).
 
 ### 5. Evidencija za prodavnice oružja (najveća korist)
 - [ ] Knjiga nabavljenog i prodatog oružja i municije sa svim poljima iz čl. 94. Kupac se upisuje sa lične karte, oružje i isprava sa oružnog lista.
@@ -108,16 +109,16 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 
 ### 6. Evidencija za civilna strelišta
 - [ ] Knjiga korisnika iz čl. 96: lična karta ili pasoš daje ime, JMBG i broj isprave, oružni list daje oružje.
-- [ ] Provera 18 godina i važenja lične karte pri upisu (čl. 67).
-- [ ] Oznaka „ima oružni list, bez obaveznog upoznavanja“ kad je oružni list očitan (čl. 67).
+- [x] Provera 18 godina i važenja lične karte pri upisu (čl. 67) (v2.49.0, u obrascu).
+- [x] Oznaka „ima oružni list, bez obaveznog upoznavanja“ kad je oružni list očitan (čl. 67) (v2.49.0).
 - [ ] Kalibar i broj potrošenih metaka po dolasku, zbir po danu.
-- [ ] Podsetnik da se takmičenje prijavi MUP-u 72 sata ranije, sa gotovim tekstom prijave (čl. 71).
+- [x] „Obaveštenje o takmičenju“ sa izračunatim rokom od 72 sata (čl. 71) (v2.49.0).
 - [ ] Izvoz za godišnji izvod (čl. 97).
 
 ### 7. Evidencija za servisere oružja
 - [ ] Knjiga popravljenog i prepravljenog oružja sa podacima sa oružnog lista (čl. 95).
 - [ ] Rok od 15 dana za prijavu prepravke MUP-u, sa spiskom neprijavljenih (čl. 60).
-- [ ] Potvrda vlasniku o vraćenom zamenjenom delu i podsetnik da ga preda MUP-u za osam dana (čl. 60).
+- [x] Potvrda vlasniku o vraćenom zamenjenom delu sa datumom do kog ga predaje (čl. 60) (v2.49.0).
 
 ### 8. Klubovi i udruženja
 - [ ] Evidencija posluge oružja (čl. 92), sa trajanjem do šest meseci godišnje kad vlasnik nije prisutan (čl. 45).

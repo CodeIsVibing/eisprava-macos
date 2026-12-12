@@ -340,11 +340,7 @@ struct WeaponNote: View {
             Divider()
             section("Prodaja, selidba, nestanak", "arrow.left.arrow.right") {
                 HStack(spacing: 8) {
-                    Button(t("Ugovor o kupoprodaji")) {
-                        ContractDraft.shared.start(ContractTemplate.weaponSale)
-                        ContractDraft.shared.take(doc)
-                        monitor.route = .contract
-                    }
+                    Button(t("Ugovor o kupoprodaji")) { open(ContractTemplate.weaponSale, .contract) }
                     .buttonStyle(SoftButtonStyle(prominent: true))
                     .help(t("Ugovor sa podacima oružja sa ovog oružnog lista. Zatim ubacite lične karte prodavca i kupca."))
                     Menu(t("Vodiči")) {
@@ -360,6 +356,14 @@ struct WeaponNote: View {
                     .buttonStyle(SoftButtonStyle())
                     .help(t("Broj oružnog lista i svako oružje sa markom, kalibrom i fabričkim brojem: za prijavu nestanka, osiguranje ili lovačko udruženje."))
                 }
+                HStack(spacing: 8) {
+                    Button(t("Izjava o nestanku")) { open(ContractTemplate.weaponLoss, .contract) }.buttonStyle(SoftButtonStyle())
+                        .help(t("Izjava za policiju sa svim podacima sa oružnog lista. Nestanak se prijavljuje najkasnije za 24 sata (čl. 55)."))
+                    Button(t("Komisiona prodaja")) { open(ContractTemplate.weaponConsignment, .forms) }.buttonStyle(SoftButtonStyle())
+                        .help(t("Ugovor sa prodavnicom oružja koja prodaje oružje za vlasnika."))
+                    Button(t("Prijemnica za servis")) { open(ContractTemplate.weaponService, .forms) }.buttonStyle(SoftButtonStyle())
+                        .help(t("Za servisere: vlasnik i oružje sa ovog oružnog lista, kvar i zamenjeni delovi."))
+                }
             }
         }
         .font(.callout)
@@ -374,6 +378,11 @@ struct WeaponNote: View {
             Label(t(title), systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             content()
         }
+    }
+    private func open(_ template: ContractTemplate, _ route: Route) {
+        ContractDraft.shared.start(template)
+        ContractDraft.shared.take(doc)
+        monitor.route = route
     }
 }
 
@@ -495,4 +504,213 @@ struct WeaponGuide: View {
         }
         .padding(24).frame(width: 620)
     }
+}
+
+// MARK: - Forms
+
+extension ContractDraft {
+    /// The owner from the oružni list in the "weapon" role: name, JMBG, address and the licence.
+    var weaponOwner: String {
+        guard let w = parties["weapon"] else { return "____________________" }
+        return [w.fullName, "JMBG \(w.personalNumber)", w.value("Adresa").isEmpty ? "" : "sa prebivalištem: \(w.value("Adresa"))",
+                "oružni list broj \(w.value("Broj oružnog lista"))", w.value("Dokument izdaje").isEmpty ? "" : "izdat od \(w.value("Dokument izdaje"))"]
+            .filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// Every weapon on the licence, one per line ("1. ZASTAVA ZP-91, …").
+    var allWeaponsText: String {
+        guard let w = parties["weapon"] else { return "____________________" }
+        return WeaponCard.items(w).enumerated().map { "\($0.offset + 1). \($0.element.line)" }.joined(separator: "\n")
+    }
+
+    func plusDays(_ key: String, _ n: Int) -> String {
+        ContractText.date(Calendar.current.date(byAdding: .day, value: n, to: dates[key] ?? Date())!)
+    }
+}
+
+enum WeaponForms {
+    /// Why this person may not use a shooting range (čl. 67): under 18, or an expired ID card.
+    static func rangeNotice(_ doc: CardDocument, today: Date = Date()) -> String? {
+        let f = DateFormatter(); f.dateFormat = "dd.MM.yyyy."
+        if let born = f.date(from: doc.field("Datum rođenja")),
+           let age = Calendar.current.dateComponents([.year], from: born, to: today).year, age < 18 {
+            return "Korisnik ima \(age) godina. Strelište smeju da koriste samo punoletna lica (čl. 67); za maloletne važe posebni uslovi (čl. 68)."
+        }
+        if let days = doc.daysLeft, days < 0 {
+            return "Lična karta je istekla \(doc.expiry). Korisnik strelišta mora imati važeću ličnu kartu ili pasoš (čl. 67)."
+        }
+        return nil
+    }
+}
+
+extension ContractTemplate {
+    static let weaponChoice = Input(key: "which", label: "Oružje sa oružnog lista (redni broj)", kind: .choice((1...9).map(String.init)))
+
+    static let rangeUser = ContractTemplate(
+        id: "range", title: "Korisnik strelišta", symbol: "target",
+        summary: "Za civilna strelišta: upis korisnika sa lične karte, oružje, kalibar i municija, izjava o bezbednom rukovanju.",
+        roles: [Role(key: "user", title: "Korisnik")],
+        inputs: [Input(key: "firm", label: "Strelište", placeholder: "npr. Strelište Primer, Beograd", kind: .text, remember: true),
+                 Input(key: "time", label: "Vreme korišćenja", placeholder: "npr. od 14:00 do 15:30", kind: .text),
+                 Input(key: "weapon", label: "Korišćeno oružje", placeholder: "npr. pištolj CZ 75, fabrički broj ...", kind: .text),
+                 Input(key: "caliber", label: "Kalibar", placeholder: "npr. 9x19 mm", kind: .text),
+                 Input(key: "rounds", label: "Potrošeno metaka", placeholder: "npr. 50", kind: .text),
+                 Input(key: "licence", label: "Upoznavanje sa bezbednim rukovanjem",
+                       kind: .choice(["Korisnik je upoznat sa osnovama bezbednog korišćenja oružja", "Korisnik ima oružni list", "Korisnik je sportski strelac"])),
+                 Input(key: "staff", label: "Instruktor", placeholder: "ime i prezime", kind: .text, remember: true)],
+        copies: 1,
+        note: "Korisnik mora imati 18 godina i važeću ličnu kartu ili pasoš (čl. 67). Ako korisnik ima oružni list, ubacite i njega: upoznavanje sa bezbednim rukovanjem tada nije obavezno. Strelište vodi evidenciju korisnika (čl. 96).",
+        business: true, staff: [("Instruktor", "staff")],
+        body: { d in
+            d.articleCount = 0
+            let briefed = d.text("licence").hasPrefix("Korisnik je upoznat")
+            return [.title("EVIDENCIJA KORIŠĆENJA STRELIŠTA I IZJAVA KORISNIKA"),
+                    .intro("Datum: \(ContractText.date(d.date)) godine\(d.place.isEmpty ? "" : ", \(d.place)")"),
+                    .field("Strelište", d.text("firm"))]
+                + d.personFields("user", ["Ime", "Prezime", "JMBG", "Broj dokumenta"])
+                + [.field("Vreme korišćenja", d.text("time")), .field("Korišćeno oružje", d.text("weapon")),
+                   .field("Kalibar", d.text("caliber")), .field("Potrošena municija", d.text("rounds").isEmpty ? "" : d.text("rounds") + " kom."),
+                   .field("Bezbedno rukovanje", d.text("licence")),
+                   .article("Izjava korisnika"),
+                   .para("Izjavljujem da imam navršenih 18 godina"
+                         + (briefed ? ", da me je instruktor pre upotrebe oružja upoznao sa osnovama bezbednog korišćenja oružja" : "")
+                         + ", da ću oružje koristiti samo na vatrenoj liniji i po uputstvima instruktora, da nisam pod uticajem alkohola ili psihoaktivnih supstanci i da odgovaram za štetu koju prouzrokujem nepoštovanjem pravila strelišta."),
+                   .para("Podaci se upisuju u evidenciju korisnika strelišta, u skladu sa članom 96 Zakona o oružju i municiji.")]
+        })
+
+    static let weaponService = ContractTemplate(
+        id: "gunservice", title: "Prijemnica oružja za servis", symbol: "wrench.and.screwdriver",
+        summary: "Za servisere oružja: vlasnik i oružje sa oružnog lista, kvar, radovi, zamenjeni delovi i cena.",
+        roles: [Role(key: "weapon", title: "Vlasnik", kind: .weapon)],
+        inputs: [Input(key: "firm", label: "Servis", placeholder: "npr. Oružar Primer, Kragujevac, tel. 034 000 000", kind: .text, remember: true),
+                 Input(key: "number", label: "Broj prijemnice", placeholder: "npr. 42", kind: .text),
+                 weaponChoice,
+                 Input(key: "complaint", label: "Kvar ili zahtev", placeholder: "npr. ne izbacuje čauru", kind: .longText),
+                 Input(key: "work", label: "Izvršeni radovi", placeholder: "popunjava se pri predaji; prazno ostaje za upis rukom", kind: .longText, optional: true),
+                 Input(key: "parts", label: "Zamenjeni osnovni delovi i njihove oznake", placeholder: "npr. zatvarač, oznaka 12345", kind: .longText, optional: true),
+                 Input(key: "price", label: "Cena", placeholder: "npr. 4000", kind: .amount, optional: true),
+                 Input(key: "staff", label: "Serviser", placeholder: "ime i prezime", kind: .text, remember: true)],
+        copies: 2,
+        note: "Prepravku serviser prijavljuje policiji u roku od 15 dana, sa oznakama zamenjenih delova (čl. 60). Zamenjeni obeleženi deo se vraća vlasniku: za to postoji „Potvrda o vraćenom delu oružja“.",
+        business: true, staff: [("Serviser", "staff")],
+        body: { d in
+            d.articleCount = 0
+            let lines = "______________________________________________________________________________\n______________________________________________________________________________"
+            return [.title("PRIJEMNICA ORUŽJA ZA SERVIS br. \(d.text("number"))"),
+                    .intro("Datum prijema: \(ContractText.date(d.date)) godine\(d.place.isEmpty ? "" : ", \(d.place)")"),
+                    .field("Servis", d.text("firm")),
+                    .article("Vlasnik"), .para(d.weaponOwner),
+                    .article("Oružje"), .para(d.weaponText),
+                    .article("Kvar ili zahtev"), .para(d.text("complaint")),
+                    .article("Izvršeni radovi"), .para(d.text("work").isEmpty ? lines : d.text("work")),
+                    .article("Zamenjeni osnovni delovi i oznake"), .para(d.text("parts").isEmpty ? lines : d.text("parts")),
+                    .field("Cena", d.text("price").isEmpty ? "" : d.amount("price")),
+                    .para(""),
+                    .para("Oružje se čuva u servisu i ne iznosi se iz prostora za rad do predaje vlasniku, osim radi dodatnog popravljanja, upucavanja na strelištu, ispitivanja, obeležavanja ili žigosanja (čl. 60 Zakona o oružju i municiji). Zamenjeni obeleženi osnovni deo serviser vraća vlasniku, a vlasnik ga predaje policiji u roku od 8 dana od popravke.")]
+        })
+
+    static let weaponPartReturn = ContractTemplate(
+        id: "gunpart", title: "Potvrda o vraćenom delu oružja", symbol: "arrow.uturn.backward.circle",
+        summary: "Serviser vraća vlasniku zamenjeni obeleženi deo; vlasnik ga predaje policiji u roku od 8 dana.",
+        roles: [Role(key: "weapon", title: "Vlasnik", kind: .weapon)],
+        inputs: [Input(key: "firm", label: "Servis", placeholder: "npr. Oružar Primer, Kragujevac", kind: .text, remember: true),
+                 weaponChoice,
+                 Input(key: "part", label: "Zamenjeni deo i njegova oznaka", placeholder: "npr. cev, oznaka 12345", kind: .text),
+                 Input(key: "repaired", label: "Datum popravke", kind: .date),
+                 Input(key: "staff", label: "Serviser", placeholder: "ime i prezime", kind: .text, remember: true)],
+        copies: 2,
+        note: "Vlasnik deo predaje policiji u roku od 8 dana od popravke; potvrda navodi tačan datum (čl. 60).",
+        business: true, staff: [("Serviser", "staff")],
+        body: { d in
+            d.articleCount = 0
+            return [.title("POTVRDA O VRAĆANJU ZAMENJENOG OSNOVNOG DELA ORUŽJA"),
+                    .intro("Datum: \(ContractText.date(d.date)) godine\(d.place.isEmpty ? "" : ", \(d.place)")"),
+                    .field("Servis", d.text("firm")),
+                    .article("Vlasnik"), .para(d.weaponOwner),
+                    .article("Oružje"), .para(d.weaponText),
+                    .field("Zamenjeni deo i oznaka", d.text("part")),
+                    .field("Datum popravke", d.date("repaired")),
+                    .para(""),
+                    .para("Servis vraća vlasniku zamenjeni obeleženi osnovni deo navedenog oružja. Vlasnik potpisom potvrđuje da je deo primio i da ga, kao nefunkcionalan, predaje nadležnoj policijskoj upravi, odnosno stanici, najkasnije do \(d.plusDays("repaired", 8)) godine (8 dana od popravke, čl. 60 Zakona o oružju i municiji). Predati deo postaje vlasništvo Republike Srbije.")]
+        })
+
+    static let weaponConsignment = ContractTemplate(
+        id: "gunconsign", title: "Komisiona prodaja oružja", symbol: "scope",
+        summary: "Vlasnik daje oružje prodavnici na prodaju: oružje sa oružnog lista, najniža cena, provizija i rok.",
+        roles: [Role(key: "owner", title: "Komitent"), Role(key: "dealer", title: "Komisionar"),
+                Role(key: "weapon", title: "Oružje", kind: .weapon, signs: false)],
+        inputs: [weaponChoice,
+                 Input(key: "minPrice", label: "Najniža prodajna cena", placeholder: "npr. 500", kind: .amount),
+                 Input(key: "commission", label: "Provizija", placeholder: "npr. 10% od postignute cene", kind: .text),
+                 Input(key: "until", label: "Rok za prodaju", kind: .date)],
+        copies: 2,
+        note: "Prodavnica je obično firma: kod Komisionara uključite „Zastupa firmu“. Oružje se upisuje u evidenciju oružja primljenog na komisionu prodaju (čl. 94).",
+        business: true,
+        body: { d in
+            d.articleCount = 0
+            var b: [Block] = [.title("UGOVOR O KOMISIONOJ PRODAJI ORUŽJA")]
+            b += d.intro(["owner": "Komitent", "dealer": "Komisionar"])
+            b += d.article("Komitent daje nalog Komisionaru da u svoje ime, a za račun Komitenta, proda oružje sa sledećim podacima: \(d.weaponText).")
+            b += d.article("Komitent izjavljuje da je vlasnik oružja, da je oružje upisano u njegov oružni list, da na njemu ne postoje prava trećih lica i da oružje nije predmet spora.")
+            b += d.article("Komisionar oružje upisuje u evidenciju oružja primljenog na komisionu prodaju i prodaje ga samo licu koje ima odobrenje za nabavku oružja, oružni list za držanje i nošenje oružja ili kolekcionarsku dozvolu, u skladu sa Zakonom o oružju i municiji.")
+            b += d.article("Komisionar ne sme prodati oružje po ceni nižoj od \(d.amount("minPrice")) bez pisane saglasnosti Komitenta. Za izvršen nalog Komisionaru pripada provizija: \(d.text("commission")), koja se naplaćuje iz postignute cene.")
+            b += d.article("Komitent danom potpisivanja ovog ugovora predaje Komisionaru oružje. Komisionar čuva oružje u skladu sa propisima i odgovara za štetu nastalu dok je oružje kod njega.")
+            b += d.article("Komisionar isplaćuje Komitentu postignutu cenu umanjenu za proviziju u roku od 3 dana od prodaje i obaveštava ga o kupcu radi promene u evidenciji nadležnog organa.")
+            b += d.article("Ako oružje ne bude prodato do \(d.date("until")) godine, Komisionar ga vraća Komitentu, bez naknade, osim ako ugovorne strane pisano produže rok.")
+            return b + closing(d, copies: 2)
+        })
+
+    static let weaponLoss = ContractTemplate(
+        id: "gunloss", title: "Izjava o nestanku oružja", symbol: "exclamationmark.shield",
+        summary: "Za vlasnika: šta je nestalo, kada i gde, sa svim podacima sa oružnog lista, spremno za policiju.",
+        roles: [Role(key: "weapon", title: "Vlasnik", kind: .weapon)],
+        inputs: [Input(key: "what", label: "Šta je nestalo", kind: .choice(["Oružje", "Oružni list", "Oružje i oružni list"])),
+                 Input(key: "which", label: "Koje oružje", kind: .choice(["Sve sa oružnog lista"] + (1...9).map(String.init))),
+                 Input(key: "when", label: "Kada", placeholder: "npr. 11.12.2026. između 18 i 22 časa", kind: .text),
+                 Input(key: "where", label: "Gde", placeholder: "npr. stan na adresi prebivališta", kind: .text),
+                 Input(key: "how", label: "Okolnosti", placeholder: "kako ste primetili nestanak, ko je imao pristup", kind: .longText, optional: true)],
+        copies: 2,
+        note: "Nestanak oružja ili oružnog lista prijavljuje se policiji odmah, najkasnije za 24 sata (čl. 55). Izjavu ponesite u policijsku stanicu.",
+        body: { d in
+            d.articleCount = 0
+            let what = d.text("what"), gunGone = what != "Oružni list"
+            let guns = d.text("which").hasPrefix("Sve") ? d.allWeaponsText : d.weaponText
+            var b: [Block] = [.title("IZJAVA O NESTANKU \(what == "Oružni list" ? "ORUŽNOG LISTA" : what == "Oružje" ? "ORUŽJA" : "ORUŽJA I ORUŽNOG LISTA")"),
+                              .intro("Policijskoj upravi, odnosno stanici __________________, dana \(ContractText.date(d.date)) godine"),
+                              .para("Ja, \(d.weaponOwner), izjavljujem da je nestalo: \(what.lowercased()).")]
+            if gunGone { b += [.article("Oružje"), .para(guns)] }
+            b += [.field("Vreme nestanka", d.text("when")), .field("Mesto", d.text("where"))]
+            if !d.text("how").isEmpty { b += [.article("Okolnosti"), .para(d.text("how"))] }
+            b += [.para(""), .para("Nestanak prijavljujem u skladu sa članom 55 Zakona o oružju i municiji. Ako oružje ili isprava budu pronađeni, odmah ću obavestiti policiju.")]
+            return b
+        })
+
+    static let contestNotice = ContractTemplate(
+        id: "contest", title: "Obaveštenje o takmičenju", symbol: "flag.checkered",
+        summary: "Za strelišta: obaveštenje policiji o streljačkom takmičenju, najkasnije 72 sata pre početka.",
+        roles: [],
+        inputs: [Input(key: "firm", label: "Organizator", placeholder: "npr. Streljački klub Primer, Novi Sad, PIB 100000000", kind: .text, remember: true),
+                 Input(key: "unit", label: "Policijska uprava", placeholder: "npr. Policijska uprava u Novom Sadu", kind: .text, remember: true),
+                 Input(key: "range", label: "Strelište", placeholder: "naziv i adresa", kind: .text, remember: true),
+                 Input(key: "due", label: "Početak takmičenja", kind: .date),
+                 Input(key: "hours", label: "Vreme", placeholder: "npr. od 9 do 16 časova", kind: .text),
+                 Input(key: "participants", label: "Broj prijavljenih učesnika", placeholder: "npr. 45", kind: .text),
+                 Input(key: "discipline", label: "Disciplina", placeholder: "npr. pištolj 25 m, puška 50 m ležeći", kind: .text),
+                 Input(key: "staff", label: "Ovlašćeno lice", placeholder: "ime i prezime", kind: .text, remember: true)],
+        copies: 1,
+        note: "Obaveštenje stiže policiji najkasnije 72 sata pre početka takmičenja (čl. 71).",
+        business: true, staff: [("Za organizatora", "staff")],
+        body: { d in
+            d.articleCount = 0
+            let deadline = Calendar.current.date(byAdding: .day, value: -3, to: d.dates["due"] ?? Date())!
+            return [.title("OBAVEŠTENJE O ODRŽAVANJU STRELJAČKOG TAKMIČENJA"),
+                    .intro("\(d.text("unit")), dana \(ContractText.date(d.date)) godine"),
+                    .para("Na osnovu člana 71 Zakona o oružju i municiji obaveštavamo vas da \(d.text("firm")) organizuje streljačko takmičenje:"),
+                    .field("Strelište", d.text("range")),
+                    .field("Vreme održavanja", "\(d.date("due")) godine, \(d.text("hours"))"),
+                    .field("Broj prijavljenih učesnika", d.text("participants")),
+                    .field("Takmičarska disciplina", d.text("discipline")),
+                    .para(""),
+                    .para("Obaveštenje se dostavlja najkasnije 72 sata pre početka takmičenja, odnosno do \(ContractText.date(deadline)) godine.")]
+        })
 }

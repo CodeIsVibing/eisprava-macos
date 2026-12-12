@@ -37,7 +37,8 @@ struct ContractTemplate: Identifiable {
 
     var hasAmount: Bool { inputs.contains { $0.kind == .amount } }
     /// Contracts between two parties, where a party can be a company represented by the person whose card is read.
-    var allowsCompany: Bool { !["receipt", "poa", "drive", "travel", "aml", "buyback", "member", "school", "seasonal", "rentacar", "workorder"].contains(id) }
+    var allowsCompany: Bool { !["receipt", "poa", "drive", "travel", "aml", "buyback", "member", "school", "seasonal", "rentacar", "workorder",
+                                                    "gunservice", "gunpart", "gunloss", "range", "contest"].contains(id) }
 }
 
 /// A company as a contract party; the card read for the role is its representative's.
@@ -58,9 +59,10 @@ struct Company: Equatable {
 extension ContractTemplate {
     static let all: [ContractTemplate] = [vehicleSale, weaponSale, goodsSale, flatLease, loan, powerOfAttorney,
                                           receipt, deposit, gift, vehicleAuthorization, flatHandover,
-                                          workContract, officeLease, vehicleRental, vehicleHandover, childTravel]
+                                          workContract, officeLease, vehicleRental, vehicleHandover, childTravel, weaponLoss]
     /// "Obrasci za firme" (Poslovni).
-    static let business: [ContractTemplate] = [aml, buyback, membership, drivingSchool, seasonal, temporaryWork, consignment, rentACar, workOrder]
+    static let business: [ContractTemplate] = [aml, buyback, membership, drivingSchool, seasonal, temporaryWork, consignment, rentACar, workOrder,
+                                               weaponConsignment, weaponService, weaponPartReturn, rangeUser, contestNotice]
 
     @MainActor static func closing(_ d: ContractDraft, copies: Int) -> [Block] {
         [.article("Član \(d.articleCount + 1)."),
@@ -725,7 +727,8 @@ final class ContractDraft: ObservableObject {
         // End dates start ahead of today (a year for leases, less for short arrangements), never equal to the start
         let cal = Calendar.current
         let ahead: [String: DateComponents] = ["rental": DateComponents(day: 3), "rentacar": DateComponents(day: 3), "travel": DateComponents(day: 14), "work": DateComponents(month: 1),
-                                               "seasonal": DateComponents(month: 1), "temp": DateComponents(month: 1), "consign": DateComponents(month: 3)]
+                                               "seasonal": DateComponents(month: 1), "temp": DateComponents(month: 1), "consign": DateComponents(month: 3),
+                                               "gunconsign": DateComponents(month: 3), "contest": DateComponents(day: 7)]
         dates = Dictionary(uniqueKeysWithValues: t.inputs.filter { $0.kind == .date }.map { i in
             (i.key, ["to", "until", "due"].contains(i.key)
                 ? cal.date(byAdding: ahead[t.id] ?? (i.key == "due" ? DateComponents(month: 3) : DateComponents(year: 1)), to: Date())!
@@ -748,12 +751,16 @@ final class ContractDraft: ObservableObject {
         case .medical:
             notice = "Zdravstvena knjižica nema podatke potrebne za ugovor. Ubacite ličnu kartu."
         case .weapon:
+            if t.id == "range" {
+                values["licence"] = "Korisnik ima oružni list"
+                notice = "Korisnik ima oružni list: upoznavanje sa bezbednim rukovanjem nije obavezno (čl. 67)."; return
+            }
             guard let r = t.roles.first(where: { $0.kind == .weapon }) else {
                 notice = "Oružni list nije potreban za ovaj ugovor. Ubacite ličnu kartu."; return
             }
             parties[r.key] = doc
             let count = doc.groups.filter { $0.title.hasPrefix("Oružje") }.count
-            if let s = parties["seller"], s.personalNumber != doc.personalNumber {
+            if let s = parties["seller"] ?? parties["owner"], s.personalNumber != doc.personalNumber {
                 notice = "Oružni list ne glasi na prodavca (\(s.fullName)). Proverite da je ubačen pravi oružni list."
             } else if count > 1 {
                 notice = "Na oružnom listu je \(count) komada oružja. Izaberite redni broj oružja koje se prodaje."
@@ -776,6 +783,7 @@ final class ContractDraft: ObservableObject {
                 notice = "Sve strane su već upisane. Da zamenite nekog, kliknite „Promeni“ pored imena."; return
             }
             parties[r.key] = doc
+            if t.id == "range" { notice = WeaponForms.rangeNotice(doc) }
             if place.isEmpty {
                 place = doc.value("Prebivalište", "Prebivalište i adresa stana").components(separatedBy: ", ").first?.capitalized ?? ""
             }
