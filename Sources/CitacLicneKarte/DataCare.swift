@@ -231,13 +231,14 @@ enum ProcessingStatement {
     Izjava o obradi podataka o ličnosti u aplikaciji eIsprava
 
     1. Rukovalac podacima je firma ili lice koje koristi aplikaciju. eIsprava je program na računaru rukovaoca i ne obrađuje podatke za svoj račun.
-    2. Podaci se čitaju sa lične karte, zdravstvene knjižice ili saobraćajne dozvole samo kada se kartica ubaci u čitač na ovom računaru.
+    2. Podaci se čitaju sa lične karte, zdravstvene knjižice, saobraćajne dozvole ili oružnog lista samo kada se kartica ubaci u čitač na ovom računaru.
     3. Podaci sa kartica ostaju na ovom računaru. Aplikacija ih ne šalje na internet. Serveru licence ide samo anonimna oznaka računara, model računara i verzija programa. Tehnički izveštaj o čitaču ne sadrži podatke sa kartice.
     4. Lista očitanih se briše na kraju dana. Evidencija članova i vozila se čuva dok je rukovalac ne obriše. JMBG se u evidenciji članova ne čuva: član se prepoznaje po jednosmernom otisku iz kog se JMBG ne može izračunati.
-    5. Dnevnik obrade beleži vreme, radnju, vrstu dokumenta, ime i početno slovo prezimena. Zapisi stariji od 12 meseci se brišu sami.
-    6. Ugovori, obrasci i PDF dokumenti se čuvaju samo tamo gde ih rukovalac sačuva. Rok čuvanja određuje rukovalac, u skladu sa propisima koji se na njega odnose.
-    7. Rezervna kopija evidencije je šifrovana lozinkom koju zna samo rukovalac.
-    8. Lice čiji se podaci obrađuju prava iz Zakona o zaštiti podataka o ličnosti ostvaruje kod rukovaoca.
+    5. Evidencija oružja čuva ime i prezime, JMBG, broj lične karte ili putne isprave i prebivalište lica, jer ih za nabavku i prodaju oružja i municije, servis, strelište, poslugu i čuvanje oružja traži Zakon o oružju i municiji (čl. 92 do 96). Isti zakon traži da se evidencija čuva trajno (čl. 97). Fajl evidencije je šifrovan i otvara se posle Touch ID-ja ili lozinke računara.
+    6. Dnevnik obrade beleži vreme, radnju, vrstu dokumenta, ime i početno slovo prezimena. Zapisi stariji od 12 meseci se brišu sami.
+    7. Ugovori, obrasci i PDF dokumenti se čuvaju samo tamo gde ih rukovalac sačuva. Rok čuvanja određuje rukovalac, u skladu sa propisima koji se na njega odnose.
+    8. Rezervna kopija evidencije je šifrovana lozinkom koju zna samo rukovalac.
+    9. Lice čiji se podaci obrađuju prava iz Zakona o zaštiti podataka o ličnosti ostvaruje kod rukovaoca.
     """
 }
 

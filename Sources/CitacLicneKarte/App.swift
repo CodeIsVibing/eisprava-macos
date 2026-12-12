@@ -224,6 +224,27 @@ enum SelfTest {
     @MainActor static func mainThreadChecks() {
         var bad: [String] = []
         func ok(_ c: Bool, _ w: String) { if !c { bad.append(w) } }
+        // Weapon forms on the anonymized real oruzni list (six weapons); the card is read off the main thread
+        if let dump = try? Dump.load(URL(fileURLWithPath: "Tests/dumps/oruzni-list-anon.json")) {
+            final class Box: @unchecked Sendable { var doc: CardDocument?; var done = false }
+            let box = Box()
+            Task.detached { box.doc = try? await CardReader(io: DumpCard(dump)).read(); box.done = true }
+            let until = Date().addingTimeInterval(20)
+            while !box.done && Date() < until { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+            if let d = box.doc {
+                let draft = ContractDraft.shared
+                draft.start(ContractTemplate.weaponLoss); draft.take(d)
+                let loss = (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
+                draft.start(ContractTemplate.weaponService); draft.take(d); draft.values["which"] = "6"
+                let svc = (try? draft.pdf()).flatMap { PDFDocument(data: $0)?.string } ?? ""
+                // PDF text breaks lines and the script setting may transliterate: compare letters and digits only
+                let norm = { (x: String) in Script.plain(x).filter { $0.isLetter || $0.isNumber } }
+                let serials = WeaponCard.items(d).map { norm($0.serial) }, lossN = norm(loss), svcN = norm(svc)
+                ok(serials.count == 6 && serials.allSatisfy { lossN.contains($0) } && svcN.contains(serials[5]) && lossN.contains(d.personalNumber),
+                   "weapon fixture forms \(serials.map { lossN.contains($0) })")
+                draft.start(ContractTemplate.vehicleSale)
+            } else { ok(false, "weapon fixture read for forms") }
+        }
         // Text documents to PDF (Word via the macOS text system, plain text)
         let tmp = FileManager.default.temporaryDirectory
         let long = (1...150).map { "Red \($0): Šećer, čokolada, đak, žaba. Ћирилица." }.joined(separator: "\n")
@@ -821,6 +842,10 @@ enum SelfTest {
                     check(d.kind == .weapon && d.groups.filter { $0.title.hasPrefix("Oružje") }.count == 6 && n == 79 && !d.groups.contains { $0.title == "Ostalo" }
                           && d.groups.last?.fields.allSatisfy { $0.value == "Potpis nije pročitan" } == true,
                           "weapon fixture: \(n) fields, \(d.groups.map(\.title))")
+                    // Owner tools and forms on the real layout: six weapons, five calibres, the metal safe note
+                    check(WeaponCard.items(d).count == 6 && WeaponCard.items(d).allSatisfy { !$0.serial.isEmpty && !$0.caliber.isEmpty }
+                          && WeaponCard.calibers(d).count == 5 && WeaponAdvice.notes(d).contains { $0.warn && $0.text.contains("6 komada") },
+                          "weapon fixture tools \(WeaponCard.calibers(d).count)")
                 } catch { check(false, "weapon fixture: \(error)") }
             }
             // Backup: round trip, wrong password, the read list stays out, settings come back
@@ -1020,6 +1045,24 @@ enum Probe {
             let shown = f.label.hasPrefix("Važi") || f.label.hasPrefix("Datum izdavanja") ? String(f.value.suffix(5)) : mask(f.value)
             print("  \(f.label): \(shown) (\(f.value.count))")
         } }
+        if d.kind == .weapon { weaponTools(d) }
+    }
+
+    /// The oružni list tools run on a real or virtual card: counts and yes/no only, never the values.
+    static func weaponTools(_ d: CardDocument) {
+        let items = WeaponCard.items(d), cals = WeaponCard.calibers(d), notes = WeaponAdvice.notes(d)
+        print("weapon tools: weapons \(items.count) | with serial \(items.filter { !$0.serial.isEmpty }.count) | with calibre \(items.filter { !$0.caliber.isEmpty }.count)",
+              "| calibres \(cals.count), each with weapons: \(cals.allSatisfy { !$0.weapons.isEmpty })")
+        print("  notes \(notes.count), warnings \(notes.filter(\.warn).count) | personal safety: \(WeaponCard.personalSafety(d)) | sport: \(WeaponCard.sport(d))",
+              "| deadlines \(WeaponDeadlines.kinds(d).map(\.rawValue)) | medical date suggested from card: \(WeaponDeadlines.Kind.medical.suggestion(d) != Calendar.current.date(byAdding: .year, value: 5, to: Date())!)")
+        print("  list text lines \(WeaponCard.listText(d).components(separatedBy: "\n").count) | own address flagged: \(WeaponAdvice.addressMismatch(d, idCard: nil) != nil)")
+        var e = WeaponEntry(kind: .ammo)
+        e.take(licence: d, weapon: 0); e.checked = true
+        let own = WeaponBookCheck.warnings(e, licence: d, person: nil)
+        var wrong = e; wrong.caliber = "0,00X00"
+        let flagged = WeaponBookCheck.warnings(wrong, licence: d, person: nil).contains { $0.contains("nije upisan") }
+        print("  book entry from licence: name \(!e.name.isEmpty), JMBG \(e.jmbg == d.personalNumber), document \(!e.docNumber.isEmpty), calibre \(!e.caliber.isEmpty)",
+              "| warnings for own calibre \(own.count) | other calibre flagged: \(flagged) | CSV rows \(String(decoding: WeaponBook.csv([e]), as: UTF8.self).components(separatedBy: "\r\n").count)")
     }
 
     static func run() {

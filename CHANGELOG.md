@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.50.1 (2026-12-12)
+
+- **Izjava o obradi podataka obuhvata oružni list i evidenciju oružja.** Izjava u Podešavanja › Podaci sada navodi da se čita i oružni list, i da evidencija oružja čuva JMBG, broj isprave i prebivalište, jer to traži Zakon o oružju i municiji, trajno i šifrovano.
+- **Alati za oružni list provereni na kopiji prave kartice.** Interna provera pre svakog izdanja pravi izjavu o nestanku i prijemnicu za servis od anonimne kopije pravog oružnog lista sa šest komada oružja. Provera kartice u čitaču (`--probe`) ispisuje i rezultat alata za oružni list, samo kao brojeve, bez podataka sa kartice.
+
 ## v2.50.0 (2026-12-12)
 
 - **Evidencija oružja za prodavnice, servisere, strelišta i klubove** (Za firme › Evidencija oružja). Vodi podatke koje traži Zakon o oružju i municiji: nabavku, prodaju oružja i municije, komisionu prodaju, popravke i prepravke, korisnike strelišta, poslugu, prijem na čuvanje i članove kluba. Lice se upisuje sa lične karte, a oružje i isprava sa oružnog lista, jednim klikom.
