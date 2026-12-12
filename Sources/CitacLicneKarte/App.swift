@@ -337,6 +337,43 @@ enum SelfTest {
                 try? pdf.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(tpl.id).pdf"))
             }
         }
+        // Weapon book: encrypted on disk, reloads, report deadlines, the law's checks, exports
+        let gdir = FileManager.default.temporaryDirectory.appendingPathComponent("citac-weapons-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: gdir) }
+        let wb = WeaponBook(dir: gdir), gun = WeaponCard.demo()
+        var sale = WeaponEntry(kind: .sale)
+        sale.take(person: a); sale.take(licence: gun, weapon: 1)
+        sale.date = Date().addingTimeInterval(-10 * 86400)
+        wb.put(sale)
+        var ammo = WeaponEntry(kind: .ammo); ammo.take(person: a); ammo.caliber = "9x19"; ammo.quantity = "50"
+        wb.put(ammo)
+        let raw = (try? Data(contentsOf: gdir.appendingPathComponent("evidencija-oruzja.sifrovano"))) ?? Data()
+        let wb2 = WeaponBook(dir: gdir)
+        ok(!raw.isEmpty && !String(decoding: raw, as: UTF8.self).contains(a.personalNumber) && wb2.entries.count == 2
+           && wb2.entries.first { $0.kind == .sale }?.serial == "B654321" && wb2.entries.first { $0.kind == .sale }?.jmbg == a.personalNumber
+           && sale.docNumber == "012345678" && sale.caliber == "7,62X39", "weapon book encrypted and reloaded")
+        ok(wb2.dueReports.map(\.left) == [5] && sale.reportLeft(today: Date().addingTimeInterval(6 * 86400)) == -1, "weapon book report deadline")
+        let ammoWarn = WeaponBookCheck.warnings(ammo, licence: gun, person: a)
+        ok(ammoWarn.contains { $0.contains("9x19 nije upisan") } && ammoWarn.contains { $0.contains("MUP aplikaciji") }
+           && !ammoWarn.contains { $0.contains("ne glasi") }, "weapon book ammo checks \(ammoWarn)")
+        var okAmmo = ammo; okAmmo.caliber = "7,62x39"; okAmmo.checked = true
+        ok(WeaponBookCheck.warnings(okAmmo, licence: gun, person: a).isEmpty, "weapon book ammo for a registered calibre")
+        var strange = okAmmo; strange.jmbg = "1111111111111"
+        ok(WeaponBookCheck.warnings(strange, licence: gun, person: nil).contains { $0.contains("ne glasi na kupca") }, "weapon book licence of another person")
+        let wcsv = String(decoding: WeaponBook.csv(wb2.entries), as: UTF8.self).components(separatedBy: "\r\n")
+        ok(wcsv.count == 3 && wcsv[0].contains("JMBG") && wcsv[1].contains("Prodaja oružja") && wcsv[1].contains("\"ne\"")
+           && WeaponBook.year(wb2.entries, Calendar.current.component(.year, from: Date()) - 5).isEmpty, "weapon book CSV")
+        ok(WeaponBook.pdf(wb2.entries, title: "Test").map { PDFDocument(data: $0)?.string?.contains("B654321") == true } == true, "weapon book PDF")
+        var clubMember = WeaponEntry(kind: .member); clubMember.take(person: a)
+        clubMember.due = Calendar.current.date(byAdding: .day, value: 20, to: Date())
+        wb2.put(clubMember)
+        ok(wb2.dueProofs().map(\.left) == [20] && WeaponBook(dir: gdir).entries.first { $0.kind == .member }?.due != nil, "weapon book club proof")
+        ok(wb2.entries.first { $0.kind == .sale }?.matches("crvena petrov") == true && wb2.entries.first?.matches("zzz") == false, "weapon book search")
+        let before = (try? Data(contentsOf: gdir.appendingPathComponent("evidencija-oruzja.sifrovano"))) ?? Data()
+        try? Data(repeating: 7, count: 32).write(to: gdir.appendingPathComponent("evidencija-oruzja.kljuc"))
+        let broken = WeaponBook(dir: gdir)
+        broken.put(WeaponEntry(kind: .purchase))
+        ok(broken.loadError != nil && (try? Data(contentsOf: gdir.appendingPathComponent("evidencija-oruzja.sifrovano"))) == before, "weapon book never overwrites unreadable records")
         // Member registry: new, then a visit, the same visit not twice, kept on disk without the JMBG
         let mdir = FileManager.default.temporaryDirectory.appendingPathComponent("citac-members-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: mdir) }

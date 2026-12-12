@@ -79,7 +79,8 @@ enum Backup {
     static let fileType = "eisprava-kopija"
     static let rounds: UInt32 = 200_000
     static let defaultsKeys = ["workOrderLastNumber", "registrationUntil", "contractLastUsed", "contractPlace", "contractCurrency",
-                               "autoTypeOrder", "autoTypeVehicleOrder", "signReason", "visibleSignature", "signTimestamp"]
+                               "autoTypeOrder", "autoTypeVehicleOrder", "signReason", "visibleSignature", "signTimestamp",
+                               "weaponDeadlines", "weaponBookLock"]
 
     struct Payload: Codable {
         var format = 1

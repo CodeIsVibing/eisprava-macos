@@ -29,7 +29,7 @@ final class License: ObservableObject {
     enum Feature {
         case sign, verify, contracts, pin, reminder, ePorezi          // Lični
         case invoices, kpo, taxes, sef, pausalTools                   // Paušal
-        case batchSign, guest, autoPrint, history, export, forms, autoType, members, vehicles  // Poslovni
+        case batchSign, guest, autoPrint, history, export, forms, autoType, members, vehicles, weaponBook  // Poslovni
         var package: Package {
             switch self {
             case .sign, .verify, .contracts, .pin, .reminder, .ePorezi: .licni
@@ -54,6 +54,7 @@ final class License: ObservableObject {
             case .autoType: "Upiši u formu (⌃⌥V)"
             case .members: "Evidencija članova"
             case .vehicles: "Evidencija vozila"
+            case .weaponBook: "Evidencija oružja"
             case .invoices: "Fakture, predračuni, ponude i otpremnice"
             case .kpo: "KPO knjiga i limiti od 6 i 8 miliona"
             case .taxes: "Uplatnice za porez i doprinose, poreski kalendar"
@@ -334,7 +335,7 @@ struct LicenseView: View {
                 Divider()
                 ForEach([License.Feature.invoices, .kpo, .taxes, .sef, .pausalTools], id: \.title) { f in row(f.title, "Paušal, Sve") }
                 Divider()
-                ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles], id: \.title) { f in row(f.title, "Poslovni, Sve") }
+                ForEach([License.Feature.batchSign, .guest, .autoPrint, .history, .export, .forms, .autoType, .members, .vehicles, .weaponBook], id: \.title) { f in row(f.title, "Poslovni, Sve") }
             }
             .font(.callout)
             Text(t("Cene")).font(.headline).padding(.top, 14)

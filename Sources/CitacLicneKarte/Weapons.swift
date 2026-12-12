@@ -363,6 +363,8 @@ struct WeaponNote: View {
                         .help(t("Ugovor sa prodavnicom oružja koja prodaje oružje za vlasnika."))
                     Button(t("Prijemnica za servis")) { open(ContractTemplate.weaponService, .forms) }.buttonStyle(SoftButtonStyle())
                         .help(t("Za servisere: vlasnik i oružje sa ovog oružnog lista, kvar i zamenjeni delovi."))
+                    Button(t("Upiši u evidenciju")) { WeaponBook.shared.pending = doc; monitor.route = .weaponBook }.buttonStyle(SoftButtonStyle())
+                        .help(t("Za prodavnice, servise i strelišta: novi upis u evidenciju oružja sa podacima sa ovog oružnog lista."))
                 }
             }
         }

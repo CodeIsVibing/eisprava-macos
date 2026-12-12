@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 enum Route: Hashable {
-    case live, checks, firefox, pin, fines, booking, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, contact, license, history
+    case live, checks, firefox, pin, fines, booking, signature, verify, sign, guest, contract, forms, autoType, members, vehicles, weaponBook, contact, license, history
     case pausal(PausalTab)
     case doc(UUID)
 }
@@ -66,7 +66,7 @@ struct RootView: View {
                         .help(t(tab.help))
                     }
                 }
-                SidebarGroup("Za firme", routes: [.forms, .guest, .autoType, .vehicles, .members], selection: monitor.route) {
+                SidebarGroup("Za firme", routes: [.forms, .guest, .autoType, .vehicles, .weaponBook, .members], selection: monitor.route) {
                     SidebarRow(route: .forms, selection: $monitor.route, locked: !license.allows(.forms)) { Label(t("Obrasci"), systemImage: "list.clipboard") }
                         .help(t("Identifikacija stranke, otkupni list, pristupnica, prijava za auto školu, sezonski i povremeni poslovi, komisiona prodaja vozila."))
                     SidebarRow(route: .guest, selection: $monitor.route, locked: !license.allows(.guest)) { Label(t("Prijava gosta"), systemImage: "bed.double") }
@@ -75,6 +75,8 @@ struct RootView: View {
                         .help(t("Prečica ⌃⌥V kuca podatke sa kartice u bilo koji formular, polje po polje."))
                     SidebarRow(route: .vehicles, selection: $monitor.route, locked: !license.allows(.vehicles)) { Label(t("Evidencija vozila"), systemImage: "car.2") }
                         .help(t("Za auto servise, vulkanizere, perionice i tehničke preglede: vozila sa saobraćajne, dolasci, kilometraža, sledeći servis."))
+                    SidebarRow(route: .weaponBook, selection: $monitor.route, locked: !license.allows(.weaponBook)) { Label(t("Evidencija oružja"), systemImage: "scope") }
+                        .help(t("Za prodavnice oružja, servisere, strelišta i klubove: evidencija po Zakonu o oružju i municiji, sa lične karte i oružnog lista."))
                     SidebarRow(route: .members, selection: $monitor.route, locked: !license.allows(.members)) { Label(t("Evidencija članova"), systemImage: "person.2") }
                         .help(t("Članovi teretana, klubova i biblioteka: upis karticom, dolasci, fotografije, pretraga i statistika."))
                 }
@@ -185,6 +187,7 @@ struct RootView: View {
                 case .autoType: AutoTypeView().requires(.autoType)
                 case .members: MembersView().requires(.members)
                 case .vehicles: VehiclesView().requires(.vehicles)
+                case .weaponBook: WeaponBookView().requires(.weaponBook)
                 case .contact: ContactView()
                 case .license: LicenseView()
                 case .history: HistoryView().requires(.history)
@@ -216,6 +219,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("--show-autotype") { monitor.route = .autoType }
             if CommandLine.arguments.contains("--show-members") { monitor.route = .members }
             if CommandLine.arguments.contains("--show-vehicles") { monitor.route = .vehicles }
+            if CommandLine.arguments.contains("--show-weapons") { monitor.route = .weaponBook }
             if CommandLine.arguments.contains("--show-contact") { monitor.route = .contact }
             if CommandLine.arguments.contains("--show-license") { monitor.route = .license }
             if CommandLine.arguments.contains("--show-history") { monitor.route = .history }

@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.50.0 (2026-12-12)
+
+- **Evidencija oružja za prodavnice, servisere, strelišta i klubove** (Za firme › Evidencija oružja). Vodi podatke koje traži Zakon o oružju i municiji: nabavku, prodaju oružja i municije, komisionu prodaju, popravke i prepravke, korisnike strelišta, poslugu, prijem na čuvanje i članove kluba. Lice se upisuje sa lične karte, a oružje i isprava sa oružnog lista, jednim klikom.
+- **Provere pre prodaje.** Aplikacija upozorava kada kalibar municije nije upisan na oružnom listu kupca, kada oružni list ne glasi na kupca, kada je za oružje za ličnu bezbednost potrebno odobrenje (najviše 100 komada) i dok oružni list nije proveren u MUP aplikaciji. Kod strelišta upozorava na korisnika mlađeg od 18 godina i na isteklu ličnu kartu.
+- **Rokovi prema policiji.** Prodaje oružja i prepravke koje još nisu prijavljene policiji stoje na vrhu, sa brojem preostalih dana od 15, a macOS podseća 3 dana pre roka. Svakog 10. januara stiže podsetnik za izvod za prošlu godinu, koji se dostavlja do 31. januara. Članovima kluba se prati rok za dvogodišnji dokaz o sportskoj aktivnosti.
+- **Izvoz:** izvod za MUP za prošlu godinu i svi upisi u Excel, i knjiga za štampu u PDF-u, jer se evidencija vodi i u pisanom obliku.
+- **Zaštita podataka.** Zakon za ovu evidenciju traži JMBG, pa se ona čuva šifrovana i otvara se tek posle Touch ID-ja ili lozinke Mac-a. Rezervna kopija u Podešavanjima je obuhvata, zajedno sa rokovima vlasnika oružja.
+- **Na ekranu oružnog lista** dugme „Upiši u evidenciju“ otvara novi upis sa podacima sa kartice.
+
 ## v2.49.0 (2026-12-12)
 
 - **Šest novih obrazaca za oružje.** Svi uzimaju podatke sa kartica u čitaču:

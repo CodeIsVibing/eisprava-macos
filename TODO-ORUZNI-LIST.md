@@ -98,36 +98,36 @@ Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa
 - [x] „Izjava o nestanku oružja“ za vlasnika, sa svim oružjem sa kartice (čl. 55) (v2.49.0).
 
 ### 5. Evidencija za prodavnice oružja (najveća korist)
-- [ ] Knjiga nabavljenog i prodatog oružja i municije sa svim poljima iz čl. 94. Kupac se upisuje sa lične karte, oružje i isprava sa oružnog lista.
-- [ ] Provera kalibra: upozorenje ako municija nije za kalibar upisan na oružnom listu (čl. 36).
-- [ ] Oružje za ličnu bezbednost: broj odobrenja za municiju, najviše 100 komada (čl. 36, 64).
-- [ ] Polje „Provereno u MUP aplikaciji“ pre svake prodaje (čl. 63, 64). Direktnu vezu sa MUP aplikacijom nije moguće napraviti, jer nema javnog pristupa.
-- [ ] Spisak prodaja koje još nisu prijavljene MUP-u, sa brojem preostalih dana od 15 (čl. 63).
-- [ ] Godišnji izvod za MUP do 31. januara, izvoz u Excel i PDF, sa podsetnikom u januaru (čl. 97).
-- [ ] Evidencija komisione prodaje i opreme za punjenje municije (čl. 94).
-- [ ] Trajno čuvanje: rezervna kopija i izvoz cele evidencije (čl. 97).
+- [x] Knjiga nabavljenog i prodatog oružja i municije sa svim poljima iz čl. 94. Kupac se upisuje sa lične karte, oružje i isprava sa oružnog lista. (v2.50.0: „Evidencija oružja“, upisi Nabavka, Prodaja oružja, Prodaja municije)
+- [x] Provera kalibra: upozorenje ako municija nije za kalibar upisan na oružnom listu (čl. 36). (v2.50.0)
+- [x] Oružje za ličnu bezbednost: broj odobrenja za municiju, najviše 100 komada (čl. 36, 64). (v2.50.0: upozorenje i provera do 100 komada)
+- [x] Polje „Provereno u MUP aplikaciji“ pre svake prodaje (čl. 63, 64). Direktnu vezu sa MUP aplikacijom nije moguće napraviti, jer nema javnog pristupa. (v2.50.0)
+- [x] Spisak prodaja koje još nisu prijavljene MUP-u, sa brojem preostalih dana od 15 (čl. 63). (v2.50.0, i za prepravke; podsetnik 3 dana pre roka)
+- [x] Godišnji izvod za MUP do 31. januara, izvoz u Excel i PDF, sa podsetnikom u januaru (čl. 97). (v2.50.0: Excel; PDF kao knjiga za štampu; podsetnik 10. januara)
+- [x] Evidencija komisione prodaje i opreme za punjenje municije (čl. 94). (v2.50.0: komisiona prodaja; oprema za punjenje ostaje kroz upis Nabavka/Prodaja sa napomenom)
+- [x] Trajno čuvanje: rezervna kopija i izvoz cele evidencije (čl. 97). (v2.50.0: rezervna kopija obuhvata evidenciju i ključ)
 
 ### 6. Evidencija za civilna strelišta
-- [ ] Knjiga korisnika iz čl. 96: lična karta ili pasoš daje ime, JMBG i broj isprave, oružni list daje oružje.
+- [x] Knjiga korisnika iz čl. 96: lična karta ili pasoš daje ime, JMBG i broj isprave, oružni list daje oružje. (v2.50.0: upis Korišćenje strelišta; video zapis od 30 dana nije deo aplikacije)
 - [x] Provera 18 godina i važenja lične karte pri upisu (čl. 67) (v2.49.0, u obrascu).
 - [x] Oznaka „ima oružni list, bez obaveznog upoznavanja“ kad je oružni list očitan (čl. 67) (v2.49.0).
-- [ ] Kalibar i broj potrošenih metaka po dolasku, zbir po danu.
+- [x] Kalibar i broj potrošenih metaka po dolasku, zbir po danu. (v2.50.0, po upisu; zbir po danu kroz Excel)
 - [x] „Obaveštenje o takmičenju“ sa izračunatim rokom od 72 sata (čl. 71) (v2.49.0).
-- [ ] Izvoz za godišnji izvod (čl. 97).
+- [x] Izvoz za godišnji izvod (čl. 97). (v2.50.0)
 
 ### 7. Evidencija za servisere oružja
-- [ ] Knjiga popravljenog i prepravljenog oružja sa podacima sa oružnog lista (čl. 95).
-- [ ] Rok od 15 dana za prijavu prepravke MUP-u, sa spiskom neprijavljenih (čl. 60).
+- [x] Knjiga popravljenog i prepravljenog oružja sa podacima sa oružnog lista (čl. 95). (v2.50.0: upisi Popravka i Prepravka)
+- [x] Rok od 15 dana za prijavu prepravke MUP-u, sa spiskom neprijavljenih (čl. 60). (v2.50.0)
 - [x] Potvrda vlasniku o vraćenom zamenjenom delu sa datumom do kog ga predaje (čl. 60) (v2.49.0).
 
 ### 8. Klubovi i udruženja
-- [ ] Evidencija posluge oružja (čl. 92), sa trajanjem do šest meseci godišnje kad vlasnik nije prisutan (čl. 45).
-- [ ] Spisak članova i njihovog oružja, sa podsetnikom za dvogodišnji dokaz sportskih strelaca (čl. 49).
+- [x] Evidencija posluge oružja (čl. 92), sa trajanjem do šest meseci godišnje kad vlasnik nije prisutan (čl. 45). (v2.50.0: upisi Posluga i Prijem na čuvanje, oznaka kada je oružje vraćeno)
+- [x] Spisak članova i njihovog oružja, sa podsetnikom za dvogodišnji dokaz sportskih strelaca (čl. 49) (v2.50.0: upis „Član kluba“ u evidenciji oružja).
 
 ### 9. Zaštita podataka
-- [ ] Za ove evidencije zakon traži JMBG (čl. 92 do 96). JMBG se upisuje samo u njih, nigde drugde, kao i do sada.
-- [ ] Evidencije šifrovane na disku i zaključane lozinkom ili Touch ID-jem.
-- [ ] Napomena u aplikaciji: evidencija se čuva samo na ovom Mac-u, a za rezervnu kopiju je odgovoran korisnik.
+- [x] Za ove evidencije zakon traži JMBG (čl. 92 do 96). JMBG se upisuje samo u njih, nigde drugde, kao i do sada. (v2.50.0: JMBG samo u evidenciji oružja)
+- [x] Evidencije šifrovane na disku i zaključane lozinkom ili Touch ID-jem. (v2.50.0: AES-GCM, Touch ID ili lozinka; ključ uz podatke, zbog rezervne kopije)
+- [x] Napomena u aplikaciji: evidencija se čuva samo na ovom Mac-u, a za rezervnu kopiju je odgovoran korisnik. (v2.50.0)
 
 ### Kasnije, kad MUP objavi
 - [ ] Jedinstvena evidencija MUP-a (čl. 97 stav 8): kad bude postojala, firme unose podatke tamo i više ne vode papirnu knjigu. Pratiti da li će imati uvoz iz fajla.
