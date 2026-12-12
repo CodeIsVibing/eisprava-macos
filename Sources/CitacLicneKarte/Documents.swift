@@ -17,6 +17,7 @@ enum DocumentKind: String, Codable {
     case residencePermit = "Dozvola za privremeni boravak i rad"
     case medical = "Zdravstvena knjižica"
     case vehicle = "Saobraćajna dozvola"
+    case weapon = "Oružni list"
 }
 
 struct CardDocument: Identifiable, Hashable, Codable {
@@ -144,6 +145,89 @@ private func join(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.j
 
 private func group(_ title: String, _ pairs: [(String, String)]) -> FieldGroup {
     FieldGroup(title: title, fields: pairs.filter { !$0.1.isEmpty }.map { Field(label: $0.0, value: $0.1) })
+}
+
+// MARK: - Firearms licence (oružni list)
+
+/// Layout learned from a real card (12.12.2026): 0D01 document, 0D02 owner, 0D03 address,
+/// 0D04 weapons (tag 1633: records of [2-byte length][TLV]), 0D05 photo (tag 1824, JPEG).
+/// Text is UTF-16LE except a few ASCII values (dates). Unknown tags are shown as "Polje N".
+enum WeaponCard {
+    static let photoTag = 1824
+    static let documentLabels: [Int: String] = [1552: "Država izdavanja", 1553: "Dokument izdaje", 1554: "Datum izdavanja",
+                                                 1555: "Važi do", 1556: "Broj oružnog lista", 1557: "Serijski broj", 1558: "Vrsta isprave"]
+    static let ownerLabels: [Int: String] = [1568: "Prezime", 1569: "Ime", 1570: "JMBG", 1571: "Datum rođenja",
+                                              1572: "Mesto rođenja", 1573: "Opština rođenja", 1574: "Država rođenja"]
+    static let addressLabels: [Int: String] = [1600: "Država", 1601: "Mesto", 1602: "Opština", 1603: "Ulica", 1604: "Broj"]
+    static let weaponLabels: [(Int, String)] = [
+        (1638, "Vrsta"), (1637, "Namena"), (1642, "Kategorija"), (1639, "Marka"), (1640, "Model"),
+        (1641, "Fabrički broj"), (1634, "Evidencijski broj"), (1635, "Izdao"), (1636, "Datum upisa"),
+    ]
+    static let dateTags: Set<Int> = [1554, 1555, 1571, 1636]
+
+    /// UTF-16LE when every second byte is a Latin, Latin Extended or Cyrillic high byte, else UTF-8.
+    static func text(_ v: [UInt8]) -> String {
+        var v = v
+        if v.starts(with: [0xFF, 0xFE]) { v.removeFirst(2) }
+        let utf16 = v.count >= 2 && v.count % 2 == 0 && stride(from: 1, to: v.count, by: 2).allSatisfy { [0x00, 0x01, 0x04].contains(v[$0]) }
+        let s = utf16 ? String(data: Data(v), encoding: .utf16LittleEndian) ?? "" : String(decoding: v, as: UTF8.self)
+        return s.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
+    }
+
+    static func value(_ m: [Int: [UInt8]], _ tag: Int) -> String {
+        guard let v = m[tag] else { return "" }
+        let s = text(v)
+        return dateTags.contains(tag) ? formatCardDate(s) : s
+    }
+
+    /// Records inside tag 1633: [2-byte length][simple TLV].
+    static func records(_ v: [UInt8]) -> [[Int: [UInt8]]] {
+        var out: [[Int: [UInt8]]] = [], i = 0
+        while i + 2 <= v.count {
+            let n = Int(v[i]) | Int(v[i + 1]) << 8
+            guard n > 0, i + 2 + n <= v.count, let m = try? TLV.parse(Array(v[(i + 2)..<(i + 2 + n)])) else { break }
+            out.append(m); i += 2 + n
+        }
+        return out
+    }
+
+    /// Barrels in tag 1648: records with caliber (1649) and an optional barrel number (1650).
+    static func barrels(_ m: [Int: [UInt8]]) -> [(caliber: String, number: String)] {
+        records(m[1648] ?? []).map { (text($0[1649] ?? []), text($0[1650] ?? [])) }
+    }
+
+    /// Known labels first, in order, then every other tag so nothing on the card is hidden.
+    static func fields(_ m: [Int: [UInt8]], _ labels: [(Int, String)], skip: Set<Int> = []) -> [(String, String)] {
+        let known = Set(labels.map(\.0))
+        return labels.map { ($0.1, value(m, $0.0)) }
+            + m.keys.filter { !known.contains($0) && !skip.contains($0) }.sorted().map { ("Polje \($0)", value(m, $0)) }
+    }
+
+    static func make(document d: [Int: [UInt8]], owner o: [Int: [UInt8]], address a: [Int: [UInt8]],
+                     weapons w: [Int: [UInt8]], photo: [UInt8]?) -> CardDocument {
+        let list = records(w[1633] ?? [])
+        var groups = [
+            group("Podaci o dokumentu", fields(d, documentLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })),
+            group("Vlasnik", fields(o, ownerLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
+                + [("Adresa", join(value(a, 1602), value(a, 1601), [value(a, 1603), value(a, 1604)].filter { !$0.isEmpty }.joined(separator: " ")))]
+                + fields(a, [], skip: Set(addressLabels.keys))),
+        ]
+        for (n, r) in list.enumerated() {
+            let barrels = barrels(r)
+            var pairs = fields(r, weaponLabels, skip: [1648])
+            pairs.insert(("Kalibar", barrels.map(\.caliber).filter { !$0.isEmpty }.joined(separator: " / ")), at: 5)
+            pairs.insert(("Broj cevi", barrels.map(\.number).filter { !$0.isEmpty }.joined(separator: " / ")), at: 7)
+            let title = [value(r, 1639), value(r, 1640)].filter { !$0.isEmpty }.joined(separator: " ")
+            groups.append(group("Oružje \(n + 1)" + (title.isEmpty ? "" : ": " + title), pairs))
+        }
+        let other = w.keys.filter { $0 != 1633 }.sorted()
+        if !other.isEmpty { groups.append(group("Ostalo", other.map { ("Polje \($0)", value(w, $0)) })) }
+        return CardDocument(
+            kind: .weapon,
+            givenName: value(o, 1569), surname: value(o, 1568), personalNumber: value(o, 1570),
+            photo: photo.map { Data($0) }, expiry: value(d, 1555),
+            groups: groups)
+    }
 }
 
 // MARK: - ID card

@@ -135,8 +135,20 @@ enum Dump {
                 if hits > 0 { break }       // second select mode only when the first finds nothing
             }
         }
-        // GET DATA: chip production data (CPLC), harmless
-        _ = try? await io.transmit([0x80, 0xCA, 0x9F, 0x7F, 0x00])
+        // FCP of every file found (size, access conditions): SELECT asking for the FCP, read-only
+        say("FCP fajlova")
+        for (app, files) in (rebuilt(io.log)).files {
+            if app == "MF" { guard await selectMF(io) else { continue } } else { guard await select(io, aid: Hex.b(app)) != nil else { continue } }
+            for fid in files.keys.sorted() {
+                _ = await finish(io, APDU.build(0x00, 0xA4, 0x00, 0x04, data: Hex.b(fid), le: 256))
+                _ = await finish(io, APDU.build(0x00, 0xA4, 0x02, 0x04, data: Hex.b(fid), le: 256))
+            }
+        }
+        // GET DATA: chip production data (CPLC) and card data objects, harmless
+        for p in [[0x80, 0xCA, 0x9F, 0x7F], [0x00, 0xCA, 0x9F, 0x7F], [0x00, 0xCA, 0x00, 0x66], [0x00, 0xCA, 0x00, 0xE0],
+                  [0x00, 0xCA, 0x00, 0x42], [0x00, 0xCA, 0x00, 0x45], [0x00, 0xCA, 0x5F, 0x52], [0x00, 0xCA, 0x01, 0x01]] as [[UInt8]] {
+            _ = await finish(io, p + [0x00])
+        }
 
         dump.seconds = Int(Date().timeIntervalSince(start))
         dump.misses = io.misses
@@ -178,25 +190,25 @@ enum Dump {
     }
 
     /// Reads the selected EF until the card says it ended. Some readers return nothing for
-    /// large reads (RFZO), so an empty first answer retries with 32-byte chunks.
+    /// large reads (RFZO), and some cards answer 6700 instead of 6Cxx when fewer bytes are left
+    /// than asked (oruzni list), so an empty answer halves the chunk and asks again: the tail of
+    /// the file is read too.
     static func readBinary(_ io: CardIO, limit: Int = 65_536) async -> [UInt8] {
-        for chunk in [0xF0, 0x20] {
-            var out: [UInt8] = []
-            while out.count < limit {
-                guard out.count <= 0x7FFF,
-                      let rsp = try? await io.transmit(APDU.build(0x00, 0xB0, UInt8(out.count >> 8), UInt8(out.count & 0xFF), le: chunk)),
-                      rsp.count >= 2 else { break }
-                let sw = Array(rsp.suffix(2)), d = Array(rsp.dropLast(2))
-                if sw[0] == 0x6C, sw[1] > 0 {   // fewer bytes left than asked
-                    if let r = try? await io.transmit(APDU.build(0x00, 0xB0, UInt8(out.count >> 8), UInt8(out.count & 0xFF), le: Int(sw[1]))) { out += r.dropLast(2) }
-                    break
-                }
-                out += d
-                if d.count < chunk || !(sw == [0x90, 0x00]) { break }
+        var out: [UInt8] = [], chunk = 0xF0
+        while out.count < limit, out.count <= 0x7FFF {
+            guard let rsp = try? await io.transmit(APDU.build(0x00, 0xB0, UInt8(out.count >> 8), UInt8(out.count & 0xFF), le: chunk)),
+                  rsp.count >= 2 else { break }
+            let sw = Array(rsp.suffix(2)), d = Array(rsp.dropLast(2))
+            if d.isEmpty {
+                if sw[0] == 0x6C, sw[1] > 0, Int(sw[1]) < chunk { chunk = Int(sw[1]); continue }   // exact length left
+                // 6982/6986 protected, 6A82 no file, 6B00 past the end: nothing more to read
+                if chunk > 1, !(sw[0] == 0x69 || sw[0] == 0x6A || sw == [0x6B, 0x00]) { chunk /= 2; continue }
+                break
             }
-            if !out.isEmpty { return out }
+            out += d
+            if d.count < chunk || sw != [0x90, 0x00] { break }
         }
-        return []
+        return out
     }
 
     static func readRecords(_ io: CardIO) async -> [String] {
@@ -281,6 +293,14 @@ enum Dump {
         }
     }
 
+    /// Files and apps seen so far in a running capture.
+    static func rebuilt(_ log: [(cmd: [UInt8], rsp: [UInt8])]) -> CardDump {
+        var d = CardDump()
+        d.transcript = log.map { [Hex.s($0.cmd), Hex.s($0.rsp)] }
+        rebuild(&d)
+        return d
+    }
+
     // MARK: Storage (encrypted, outside the repo)
 
     static var folder: URL {
@@ -353,12 +373,39 @@ enum Dump {
                 guard i + 4 <= end else { ok = false; break }
                 let l = Int(d[i + 2]) | Int(d[i + 3]) << 8
                 guard i + 4 + l <= end else { ok = false; break }
-                out += d[i..<(i + 4)] + filler(Array(d[(i + 4)..<(i + 4 + l)]))
+                let v = Array(d[(i + 4)..<(i + 4 + l)])
+                out += d[i..<(i + 4)] + (anonRecords(v) ?? filler(v))
                 i += 4 + l
             }
             if ok, i == end { return out + [UInt8](repeating: 0, count: d.count - end) }
         }
         return nil
+    }
+
+    /// Nested records inside one TLV value (oruzni list weapons 1633, barrels 1648):
+    /// [2-byte length][simple TLV...] repeated over every byte. Values inside become filler.
+    static func anonRecords(_ v: [UInt8]) -> [UInt8]? {
+        func body(_ b: ArraySlice<UInt8>) -> [UInt8]? {
+            var out: [UInt8] = [], i = b.startIndex
+            while i < b.endIndex {
+                guard i + 4 <= b.endIndex else { return nil }
+                let l = Int(b[i + 2]) | Int(b[i + 3]) << 8
+                guard i + 4 + l <= b.endIndex else { return nil }
+                let inner = Array(b[(i + 4)..<(i + 4 + l)])
+                out += b[i..<(i + 4)] + (anonRecords(inner) ?? filler(inner))
+                i += 4 + l
+            }
+            return out
+        }
+        var out: [UInt8] = [], i = 0
+        while i < v.count {
+            guard i + 2 <= v.count else { return nil }
+            let n = Int(v[i]) | Int(v[i + 1]) << 8
+            guard n >= 4, i + 2 + n <= v.count, let b = body(v[(i + 2)..<(i + 2 + n)]) else { return nil }
+            out += v[i..<(i + 2)] + b
+            i += 2 + n
+        }
+        return out.isEmpty ? nil : out
     }
 
     /// Vehicle card files: byte 1 is the header length, BER-TLV follows. Header bytes other
@@ -401,7 +448,7 @@ enum Dump {
         let text16 = String(data: Data(bom ? Array(v.dropFirst(2)) : v), encoding: .utf16LittleEndian)
         if let t = text16, publicValues.contains(t.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))) { return v }
         if let t = String(bytes: v, encoding: .utf8), publicValues.contains(t) { return v }
-        let looks16 = v.count >= 2 && v.count % 2 == 0 && stride(from: 1, to: v.count, by: 2).allSatisfy { [0x00, 0x04].contains(v[$0]) }
+        let looks16 = v.count >= 2 && v.count % 2 == 0 && stride(from: 1, to: v.count, by: 2).allSatisfy { [0x00, 0x01, 0x04].contains(v[$0]) }   // Latin, Latin Extended (Č Ć Š Ž Đ), Cyrillic
         if bom || looks16 {   // UTF-16LE
             var out: [UInt8] = bom ? [0xFF, 0xFE] : []
             var i = bom ? 2 : 0
@@ -477,8 +524,9 @@ enum Dump {
                 defer { card.endSession() }
                 let real = try await CardReader(io: SmartCardIO(card: card, atr: atr)).read()
                 let rf = real.groups.flatMap(\.fields), vf = virtual.groups.flatMap(\.fields)
-                let differ = rf.filter { f in vf.first { $0.label == f.label }?.value != f.value }.map(\.label)
-                    + vf.filter { f in !rf.contains { $0.label == f.label } }.map(\.label)
+                // field by field in order: labels repeat (one "Vrsta" per weapon on an oruzni list)
+                let differ = zip(rf, vf).filter { $0.label != $1.label || $0.value != $1.value }.map(\.0.label)
+                    + (rf.count == vf.count ? [] : ["broj polja"])
                 print("vrsta:", real.kind == virtual.kind ? "ista" : "RAZLIČITA", "| polja:", rf.count, "/", vf.count,
                       "| fotografija:", real.photo == virtual.photo ? "ista" : "RAZLIČITA",
                       "| razlike:", differ.isEmpty ? "nema" : differ.joined(separator: ", "))

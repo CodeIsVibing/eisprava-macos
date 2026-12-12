@@ -718,6 +718,8 @@ final class ContractDraft: ObservableObject {
         switch doc.kind {
         case .medical:
             notice = "Zdravstvena knjižica nema podatke potrebne za ugovor. Ubacite ličnu kartu."
+        case .weapon:
+            notice = "Oružni list nije potreban za ovaj ugovor. Ubacite ličnu kartu."
         case .vehicle:
             guard let r = t.roles.first(where: { $0.kind == .vehicle }) else {
                 notice = "Ovaj ugovor ne traži saobraćajnu dozvolu."; return

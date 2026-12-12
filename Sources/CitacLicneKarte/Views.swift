@@ -417,6 +417,7 @@ extension DocumentKind {
         switch self {
         case .medical: return "cross.case"
         case .vehicle: return "car"
+        case .weapon: return "scope"
         default: return "person.text.rectangle"
         }
     }
@@ -575,7 +576,7 @@ struct DocumentView: View {
                 }
                 if doc.kind == .medical { medicalNote }
                 if doc.kind == .vehicle { vehicleNote.sheet(isPresented: $showGuide) { OwnershipGuide() } }
-                if doc.kind != .medical && doc.kind != .vehicle,
+                if ![.medical, .vehicle, .weapon].contains(doc.kind),
                    doc.loginCertificate != nil || pinTries != nil {
                     CertificatePanel(doc: doc, pinTries: pinTries)
                 }

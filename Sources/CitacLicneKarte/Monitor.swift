@@ -209,7 +209,7 @@ final class CardMonitor: ObservableObject {
         if onReader && UserDefaults.standard.bool(forKey: Output.autoPrintKey) && License.shared.allows(.autoPrint) {
             Output.print(doc, cyrillic: Script.isCyrillic, instant: true)
         }
-        if doc.kind != .medical && doc.kind != .vehicle {
+        if ![.medical, .vehicle, .weapon].contains(doc.kind) {   // only ID cards carry certificates and a PIN
             if virtual == nil { refreshCertificateAutoSelect() }
             // Outside the read: the next card can be read while this one's certificates load
             let id = doc.id

@@ -140,6 +140,9 @@ struct CardReader {
         if !vehicleOnly, (try? await initMedical()) == true {
             return try await readMedical()
         }
+        if !vehicleOnly, (try? await initWeapon()) == true {
+            return try await readWeapon()
+        }
         if (try? await initVehicle()) == true {
             return try await readVehicle()
         }
@@ -284,6 +287,46 @@ struct CardReader {
             tree.merge(try BER.parse(try await readVehicleFile([0xD0, UInt8(i * 0x10 + 1)])))
         }
         return VehicleCard.make(tree)
+    }
+
+    // MARK: Firearms licence (oružni list)
+
+    /// SEROL applet, same MUP family as the ID card (SERID). Learned from a real card, 12.12.2026.
+    static let weaponAID: [UInt8] = [0xF3, 0x81, 0x00, 0x00, 0x02, 0x53, 0x45, 0x52, 0x4F, 0x4C, 0x01]
+
+    private func initWeapon() async throws -> Bool {
+        APDU.ok(try await io.transmit(APDU.build(0x00, 0xA4, 0x04, 0x00, data: Self.weaponAID)))
+    }
+
+    /// Files have the ID card layout: 2-byte file id, 2-byte body length (little-endian), simple TLV.
+    /// The card answers 6700 to a read past the end, so only the exact length is asked for.
+    private func readWeaponFile(_ fid: UInt8) async throws -> [UInt8] {
+        guard APDU.ok(try await io.transmit(APDU.build(0x00, 0xA4, 0x00, 0x00, data: [0x0D, fid]))) else { throw CardError.io("izbor fajla") }
+        let h = try await readBinary(0, 4)
+        guard h.count == 4 else { throw CardError.io("zaglavlje fajla") }
+        let length = Int(h[2]) | Int(h[3]) << 8
+        var out: [UInt8] = [], chunk = 0xF0
+        while out.count < length {
+            let d = try await readBinary(4 + out.count, min(length - out.count, chunk))
+            if d.isEmpty { if chunk == 1 { break }; chunk /= 2; continue }   // 6700 at the end of the file
+            out += d
+        }
+        return out
+    }
+
+    private func readWeapon() async throws -> CardDocument {
+        progress(.document)
+        let doc = try TLV.parse(try await readWeaponFile(0x01))
+        progress(.personal)
+        let owner = try TLV.parse(try await readWeaponFile(0x02))
+        progress(.address)
+        let address = (try? TLV.parse(try await readWeaponFile(0x03))) ?? [:]
+        let weapons = (try? TLV.parse(try await readWeaponFile(0x04))) ?? [:]
+        progress(.photo)
+        let photoFile = (try? await readWeaponFile(0x05)) ?? []
+        // 1824 holds the JPEG; when the declared length runs past the file, take what is there
+        let photo = (try? TLV.parse(photoFile))?[WeaponCard.photoTag] ?? (photoFile.count > 4 ? Array(photoFile.dropFirst(4)) : nil)
+        return WeaponCard.make(document: doc, owner: owner, address: address, weapons: weapons, photo: photo)
     }
 
     // MARK: PIN (Gemalto ID cards only)

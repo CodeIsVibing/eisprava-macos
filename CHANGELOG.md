@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.46.0 (2026-12-12)
+
+- **Oružni list se čita.** Kada se oružni list ubaci u čitač, aplikacija prikazuje podatke o dokumentu, vlasnika sa adresom i fotografijom, i svako upisano oružje posebno: vrstu, namenu, kategoriju, marku, model, kalibar (kod dvocevki oba), fabrički broj, broj cevi, evidencijski broj, ko je upisao oružje i kada. Do sada je aplikacija ovu karticu pokušavala da pročita kao saobraćajnu, jer imaju isti čip, i nije uspevala. Polja koja aplikacija još ne ume da imenuje prikazuju se kao „Polje“ sa brojem, da se nijedan podatak sa kartice ne izgubi.
+- **Snimak kartice čita fajlove do kraja.** Neke kartice na zahtev za više bajtova nego što je ostalo u fajlu ne odgovaraju sa tačnim brojem, nego greškom. Snimak je tada prestajao da čita i gubio kraj fajla. Sada traži manje delove dok ne pročita i poslednji bajt. Snimak beleži i veličinu i uslove pristupa svakog fajla.
+- **Poređenje prave i virtuelne kartice ide polje po polje.** Na oružnom listu se nazivi polja ponavljaju za svako oružje, pa je poređenje po nazivu javljalo razlike kojih nema.
+- **Anonimni snimak ne briše slova Č, Ć, Š, Ž i Đ iz strukture.** Tekst sa ovim slovima je ranije bio zamenjen nulama, pa je anonimna kopija imala manje polja od prave kartice.
+
 ## v2.45.5 (2026-12-12)
 
 - **Zahtev se podnosi i posle rezervacije termina.** Kada eUprava rezerviše termin, ona ponovo učita stranicu zahteva. Aplikacija je poslednji korak, podnošenje zahteva, počinjala na stranici koja se upravo zamenjivala, pa je ostajala na poruci „Podnosim zahtev…“ i na kraju javljala da zahtev nije podnet. Sada sačeka novu stranicu i tek onda podnosi zahtev.

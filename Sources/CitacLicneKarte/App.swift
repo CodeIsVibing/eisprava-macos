@@ -659,6 +659,50 @@ enum SelfTest {
                 } catch { check(false, "dump \(name): \(error)") }
             }
             check((try? await RecordingIO(id).transmit(APDU.build(0x00, 0x20, 0x00, 0x80))) == nil, "dump refuses VERIFY")
+            // Oruzni list answers 6700 when fewer bytes are left than asked: the tail must still be read
+            final class Strict6700: CardIO {
+                let file = (0..<171).map { UInt8($0 & 0xFF) }
+                var atr: [UInt8] { [] }
+                func transmit(_ a: [UInt8]) async throws -> [UInt8] {
+                    let off = Int(a[2]) << 8 | Int(a[3]), n = a[4] == 0 ? 256 : Int(a[4])
+                    if off >= file.count { return [0x6B, 0x00] }
+                    return off + n > file.count ? [0x67, 0x00] : Array(file[off..<(off + n)]) + [0x90, 0x00]
+                }
+            }
+            let strict = Strict6700()
+            check(await Dump.readBinary(strict) == strict.file, "dump reads the tail after 6700")
+            // Oruzni list: layout of the real card, invented values
+            do {
+                func t(_ tag: Int, _ v: [UInt8]) -> [UInt8] { [UInt8(tag & 0xFF), UInt8(tag >> 8), UInt8(v.count & 0xFF), UInt8(v.count >> 8)] + v }
+                func u(_ s: String) -> [UInt8] { Array(s.data(using: .utf16LittleEndian)!) }
+                func rec(_ body: [UInt8]) -> [UInt8] { [UInt8(body.count & 0xFF), UInt8(body.count >> 8)] + body }
+                func file(_ fid: UInt8, _ body: [UInt8]) -> CardDump.File {
+                    CardDump.File(data: Hex.s([fid, 0x0D, UInt8(body.count & 0xFF), UInt8(body.count >> 8)] + body))
+                }
+                let gun1 = t(1634, u("982 , NIŠ")) + t(1635, u("PS U NIŠU")) + t(1636, Array("01062020".utf8)) + t(1637, u("LOVAČKO"))
+                    + t(1638, u("PUS-LOV-2C-BOKE")) + t(1639, u("IŽ")) + t(1640, u("MP-27EM")) + t(1641, u("123456789")) + t(1642, u("B"))
+                    + t(1648, rec(t(1649, u("12"))) + rec(t(1649, u("12"))))
+                let gun2 = t(1638, u("PUS-LOV-KAR-KUG")) + t(1639, u("CRVENA ZASTAVA")) + t(1641, u("A-1"))
+                    + t(1648, rec(t(1649, u("30-06-SPRI")) + t(1650, u("CB0001"))))
+                let jpeg: [UInt8] = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 0xFF, 0xD9]
+                var dump = CardDump(atr: "3BFF9400008131804380318065B0850201F3120FFF82900079")
+                let app = Hex.s(CardReader.weaponAID)
+                dump.apps[app] = ""
+                dump.files[app] = ["0D01": file(0x01, t(1552, u("OL123"))), "0D02": file(0x02, t(1568, u("PETROVIĆ"))),
+                                   "0D03": file(0x03, t(1600, u("SRB")) + t(1601, u("БЕОГРАД")) + t(1603, u("КРУНСКА")) + t(1604, u("12"))),
+                                   "0D04": file(0x04, t(1633, rec(gun1) + rec(gun2)) + t(1680, Array("20260101".utf8))),
+                                   "0D05": file(0x05, t(1824, jpeg))]
+                let d = try await CardReader(io: DumpCard(dump)).read()
+                let g = Dictionary(uniqueKeysWithValues: d.groups.map { ($0.title, Dictionary($0.fields.map { ($0.label, $0.value) }, uniquingKeysWith: { a, _ in a })) })
+                check(d.kind == .weapon && d.photo == Data(jpeg), "weapon kind and photo")
+                check(g["Oružje 1: IŽ MP-27EM"]?["Kalibar"] == "12 / 12" && g["Oružje 1: IŽ MP-27EM"]?["Datum upisa"] == "01.06.2020.", "weapon 1 \(g.keys.sorted())")
+                check(g["Oružje 1: IŽ MP-27EM"]?["Namena"] == "LOVAČKO" && g["Oružje 1: IŽ MP-27EM"]?["Kategorija"] == "B", "weapon 1 purpose/category")
+                check(g["Oružje 2: CRVENA ZASTAVA"]?["Broj cevi"] == "CB0001" && g["Oružje 2: CRVENA ZASTAVA"]?["Kalibar"] == "30-06-SPRI", "weapon 2 barrel")
+                check(g["Vlasnik"]?["Adresa"] == "БЕОГРАД, КРУНСКА 12", "weapon owner address \(g["Vlasnik"] ?? [:])")
+                check(d.groups.flatMap(\.fields).contains { $0.value == "OL123" } && d.groups.flatMap(\.fields).contains { $0.value == "PETROVIĆ" }, "weapon unknown tags shown")
+                let anon = Dump.anonymize(dump)
+                let ad = try await CardReader(io: DumpCard(anon)).read(); check(ad.groups.flatMap(\.fields).count == d.groups.flatMap(\.fields).count, "weapon anonymized structure \(ad.groups.map { "\($0.title):\($0.fields.map(\.label))" }) vs \(d.groups.map { "\($0.title):\($0.fields.map(\.label))" })")
+            } catch { check(false, "weapon read: \(error)") }
             // Backup: round trip, wrong password, the read list stays out, settings come back
             do {
                 let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent("eisprava-backup-test-\(UUID().uuidString)")
