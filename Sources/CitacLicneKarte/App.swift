@@ -94,10 +94,19 @@ struct CitacApp: App {
             try? d.pdf().write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
             exit(0)
         }
-        // --pdf <path>: writes the demo ID printout, for checking the layout
+        // --pdf <path>: writes the demo ID printout, for checking the layout; with --virtual-card the saved card's
         if let i = CommandLine.arguments.firstIndex(of: "--pdf"), i + 1 < CommandLine.arguments.count,
-           let doc = CardMonitor(demo: true).current {
+           let doc = CardMonitor.virtualDump().map({ Probe.read($0) }) ?? CardMonitor(demo: true).current {
             try? Output.pdf(doc, cyrillic: Script.isCyrillic).write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+            exit(0)
+        }
+        // --pdf-check <dump>...: printout of each saved card, as counts only (never the values)
+        if let i = CommandLine.arguments.firstIndex(of: "--pdf-check") {
+            for path in CommandLine.arguments.dropFirst(i + 1) {
+                guard let d = (try? Dump.load(URL(fileURLWithPath: path))).flatMap({ Probe.read($0) }) else { print((path as NSString).lastPathComponent, "| not read"); continue }
+                let c = MainActor.assumeIsolated { Output.pdfCoverage(d) }
+                print(d.kind.rawValue, "| groups \(d.groups.count) | photo \(d.photo != nil) | PDF pages \(c.pages) | fields \(c.fields) | missing in PDF \(c.missing.count) \(c.missing)")
+            }
             exit(0)
         }
         NSApplication.shared.setActivationPolicy(.regular)
@@ -243,7 +252,15 @@ enum SelfTest {
                 ok(serials.count == 6 && serials.allSatisfy { lossN.contains($0) } && svcN.contains(serials[5]) && lossN.contains(d.personalNumber),
                    "weapon fixture forms \(serials.map { lossN.contains($0) })")
                 draft.start(ContractTemplate.vehicleSale)
+                let c = Output.pdfCoverage(d)
+                ok(c.pages >= 2 && c.missing.isEmpty, "weapon fixture printout: \(c)")
             } else { ok(false, "weapon fixture read for forms") }
+        }
+        ok(Script.plain("Љубица Њего Џаковић") == "LJUBICA NJEGO DZAKOVIC", "plain digraphs: \(Script.plain("Љубица Њего Џаковић"))")
+        // Printout of every demo card keeps every field (a long card spans pages instead of being cut)
+        for d in CardMonitor(demo: true).history {
+            let c = Output.pdfCoverage(d)
+            ok(c.pages >= 1 && c.missing.isEmpty, "printout \(d.kind.rawValue): \(c)")
         }
         // Text documents to PDF (Word via the macOS text system, plain text)
         let tmp = FileManager.default.temporaryDirectory
@@ -1049,6 +1066,15 @@ enum Probe {
             print("  \(f.label): \(shown) (\(f.value.count))")
         } }
         if d.kind == .weapon { weaponTools(d) }
+    }
+
+    /// Reads a saved card on the main thread (command line tools): the reader runs detached, the main run loop spins.
+    static func read(_ dump: CardDump) -> CardDocument? {
+        final class Box: @unchecked Sendable { var doc: CardDocument?; var done = false }
+        let box = Box()
+        Task.detached { box.doc = try? await CardReader(io: DumpCard(dump)).read(); box.done = true }
+        while !box.done { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        return box.doc
     }
 
     /// The oružni list tools run on a real or virtual card: counts and yes/no only, never the values.

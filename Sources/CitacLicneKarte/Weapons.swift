@@ -114,7 +114,8 @@ enum WeaponAdvice {
 extension Script {
     /// Upper-case Latin without diacritics, for comparing card texts in either script ("Лична" and "LIČNA" match).
     static func plain(_ s: String) -> String {
-        (s.applyingTransform(.toLatin, reverse: false) ?? s)
+        // Serbian transliteration first: the generic ICU one turns Љ/Њ/Џ into single letters
+        (Script.latin(s).applyingTransform(.toLatin, reverse: false) ?? s)
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).uppercased()
             .replacingOccurrences(of: "Đ", with: "DJ")
     }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.51.1 (2026-12-12)
+
+- **PDF i štampa više ne odsecaju podatke.** Izveštaj je uvek imao tačno jednu stranu, pa se sve što nije stalo gubilo: kod oružnog lista sa više komada oružja PDF se završavao na prvom oružju, a duža zdravstvena knjižica gubila je kraj. Sada se izveštaj prelama na onoliko strana koliko treba, bez deljenja jedne grupe podataka, sa brojem strane u dnu.
+- **Dugački nazivi polja se prelamaju** umesto da se odseku (npr. „Dokument, vlasnik i fotografija“ u proveri MUP potpisa).
+- **Ispravno prevođenje Љ, Њ i Џ u obrascima.** Imena i adrese u obrascima za oružje sada se pišu kao LJ, NJ i DŽ (DZ) umesto L, N i D.
+- **Provera pre svakog izdanja:** PDF svake demo kartice i anonimne kopije oružnog lista mora da sadrži svako polje. Nova komanda `--pdf-check <snimak>` proverava isto na sačuvanim karticama i ispisuje samo brojeve i nazive polja, bez vrednosti.
+
 ## v2.51.0 (2026-12-12)
 
 - **Podsetnik za istek oružnog lista.** Oružni list sa rokom važenja dobija sopstveni podsetnik: datum se upisuje sam sa kartice, a macOS podseća 90 i 30 dana pre isteka i na dan isteka.

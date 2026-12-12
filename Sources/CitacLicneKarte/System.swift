@@ -201,23 +201,61 @@ struct AppError: LocalizedError {
 enum Output {
     static let pageSize = CGSize(width: 595.28, height: 841.89) // A4
 
+    /// Groups per page: each group is measured and starts a new page when it no longer fits,
+    /// so nothing is cut off at the bottom of the page.
+    @MainActor
+    static func printPages(_ doc: CardDocument, cyrillic: Bool) -> [[FieldGroup]] {
+        let m = PrintPage.margins, width = pageSize.width - m.leading - m.trailing
+        func height(_ v: some View) -> CGFloat {
+            NSHostingView(rootView: v.frame(width: width).environment(\.colorScheme, .light)).fittingSize.height
+        }
+        let probe = PrintPage(doc: doc, cyrillic: cyrillic, pages: 2)
+        let room = pageSize.height - m.top - m.bottom - height(probe.header) - height(probe.footer)
+        var pages: [[FieldGroup]] = [[]]
+        var used = doc.photo.flatMap { NSImage(data: $0) } != nil ? PrintPage.photoHeight : 0
+        for g in doc.groups {
+            let h = height(PrintGroup(group: g, cyrillic: cyrillic))
+            // ponytail: one group taller than a page is still cut; none comes close (a weapon is ~15 rows)
+            if used + h > room && !pages[pages.count - 1].isEmpty { pages.append([]); used = 0 }
+            pages[pages.count - 1].append(g); used += h
+        }
+        return pages
+    }
+
+    /// Pages of the printout and the labels whose label or value is missing from its text (never the values, for checks).
+    @MainActor
+    static func pdfCoverage(_ doc: CardDocument) -> (pages: Int, fields: Int, missing: [String]) {
+        let pdf = PDFDocument(data: pdf(doc, cyrillic: false))
+        // PDF text breaks lines and transliterates: compare letters and digits only
+        // (the system font maps the Đ glyph back to the look-alike Ð when the text is read out)
+        let norm = { (x: String) in Script.plain(x.replacingOccurrences(of: "Ð", with: "Đ").replacingOccurrences(of: "ð", with: "đ")).filter { $0.isLetter || $0.isNumber } }
+        // and a wrapped value can have the next label between its lines: every word must be there
+        let text = norm(pdf?.string ?? "")
+        let found = { (x: String) in x.split(whereSeparator: \.isWhitespace).map { norm(String($0)) }.allSatisfy { $0.isEmpty || text.contains($0) } }
+        let fields = doc.groups.flatMap(\.fields)
+        return (pdf?.pageCount ?? 0, fields.count, fields.filter { !found($0.label) || !found($0.value) }.map { $0.label + (found($0.label) ? " (value)" : " (label)") })
+    }
+
     @MainActor
     static func pdf(_ doc: CardDocument, cyrillic: Bool) -> Data {
-        let renderer = ImageRenderer(content: PrintPage(doc: doc, cyrillic: cyrillic)
-            .frame(width: pageSize.width, height: pageSize.height))
+        let split = printPages(doc, cyrillic: cyrillic)
         let data = NSMutableData()
-        renderer.render { size, draw in
-            var box = CGRect(origin: .zero, size: pageSize)
-            guard let consumer = CGDataConsumer(data: data),
-                  let ctx = CGContext(consumer: consumer, mediaBox: &box, [
-                      kCGPDFContextTitle as String: doc.fullName,
-                      kCGPDFContextCreator as String: "eIsprava",
-                  ] as CFDictionary) else { return }
-            ctx.beginPDFPage(nil)
-            draw(ctx)
-            ctx.endPDFPage()
-            ctx.closePDF()
+        var box = CGRect(origin: .zero, size: pageSize)
+        guard let consumer = CGDataConsumer(data: data),
+              let ctx = CGContext(consumer: consumer, mediaBox: &box, [
+                  kCGPDFContextTitle as String: doc.fullName,
+                  kCGPDFContextCreator as String: "eIsprava",
+              ] as CFDictionary) else { return Data() }
+        for (i, groups) in split.enumerated() {
+            let renderer = ImageRenderer(content: PrintPage(doc: doc, cyrillic: cyrillic, groups: groups, page: i + 1, pages: split.count)
+                .frame(width: pageSize.width, height: pageSize.height))
+            renderer.render { _, draw in
+                ctx.beginPDFPage(nil)
+                draw(ctx)
+                ctx.endPDFPage()
+            }
         }
+        ctx.closePDF()
         return data as Data
     }
 
