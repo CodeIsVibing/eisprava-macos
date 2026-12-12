@@ -36,19 +36,38 @@ Istraživanje: 05.12.2026. Pravni osnov je novi Zakon o oružju i municiji („S
 
 ## TODO
 
-### 0. Preduslov (bez ovoga ništa dalje)
-- [ ] Nabaviti pravi oružni list i dozvolu za nošenje i snimiti ih (v2.32.0, komanda `--dump --full`, uz pristanak vlasnika):
-  1. Kopija aplikacije sa debug binarnim i entitlement-om (kao za `--probe`), pa `eIsprava --dump --full` kroz `script -q /dev/null`. Traje 20 do 60 minuta; šalje samo SELECT, READ BINARY, READ RECORD, GET RESPONSE i GET DATA, nikad PIN.
-  2. Snimak je šifrovan u `~/Documents/eIsprava snimci kartica/` (ključ u `~/Documents/kredencijali/eIsprava-snimci-kartica-kljuc`). Proveriti: `--dump-replay <fajl>`.
-  3. Fotografisati odštampana polja kartice i, ako je dostupan, ekran MUP CEDO aplikacije za isti oružni list.
-  4. Kada se format odredi: anonimni fixture za testove (`--dump-anon in out.json`), pa original obrisati.
-- [ ] Odrediti format podataka (BER kao saobraćajna ili nešto drugo) i da li čitanje traži PIN.
-- [ ] Ako je MUP CEDO dostupan, uporediti njegov prikaz sa onim što pročitamo.
-- [ ] Prepoznati vrstu isprave: oružni list za ličnu bezbednost, za držanje i nošenje, za pravna lica, kolekcionarski, dozvola za nošenje (čl. 24, 46).
+### 0. Preduslov: urađeno 12.12.2026
+- [x] Pravi oružni list snimljen (pun snimak 25 min + ispravljen brz snimak; vlasnik dao dozvolu). Šifrovano u `~/Documents/eIsprava snimci kartica/` (`…-Oružni list-…`), virtuelna kartica: `--virtual-card=Oružni`. Anonimna kopija u repou: `Tests/dumps/oruzni-list-anon.json` (self-test je čita).
+- [x] Format: isti kao lična karta (simple TLV, tag i dužina po 2 bajta, little-endian; zaglavlje fajla 4 bajta), tekst UTF-16LE, datumi ASCII DDMMYYYY. Čitanje ne traži PIN.
+- [x] Pun snimak (sve 3 aplikacije, svih 65.536 ID-jeva fajlova, troslovni SER* AID-ovi) nije našao ništa van spiska ispod.
+- [ ] Fotografisati odštampana polja kartice: nije urađeno, kartica vraćena.
+- [ ] MUP CEDO poređenje: nije urađeno.
+- [ ] Prepoznati vrstu isprave: tag 1558 nosi pun naziv („ОРУЖНИ ЛИСТ ЗА ДРЖАЊЕ И НОШЕЊЕ ОРУЖЈА“). Ostale vrste (lična bezbednost, pravna lica, kolekcionarski, dozvola za nošenje) nismo videli.
+
+**Kartica:** ATR `3BFF9400008131804380318065B0850201F3120FFF82900079` (isti kao Gemalto saobraćajna), aplikacija SEROL `F3810000025345524F4C01`. Na čitanje preko kraja fajla kartica vraća `6700`, ne `6Cxx` (popravljeno u `Dump.readBinary` i `readWeaponFile`).
+
+| Fajl | Sadržaj |
+|---|---|
+| 0D00 | verzija (1537, 1538) i spisak fajlova (1539) |
+| 0D01 | dokument: 1552 država, 1553 izdaje, 1554 datum izdavanja, 1555 važi do, 1556 broj, 1557 serijski broj, 1558 vrsta isprave |
+| 0D02 | vlasnik: 1568 prezime, 1569 ime, 1570 JMBG, 1571 datum rođenja, 1572 mesto, 1573 opština, 1574 država rođenja |
+| 0D03 | adresa: 1600 država, 1601 mesto, 1602 opština, 1603 ulica, 1604 broj |
+| 0D04 | oružje: 1633 = niz zapisa [dužina 2 B][TLV]; 1680 datum (posle svih upisa, prikazano kao „Poslednja izmena spiska oružja“) |
+| 0D05 | fotografija: 1824 JPEG |
+| 0D08, 0D09 | CMS potpis (SHA-256), „MUPCA Resursi 3 / Potpisnik dokumenta“ |
+| 0D0A | CMS potpis službenika, „MUP Sluzbenici CA 4“ |
+| 0D10 | 141 B, nije TLV, nepoznato |
+| 0D11 | zaštićen (`6982`), verovatno traži PIN; nije pokušavano |
+
+Zapis oružja: 1634 evidencijski broj i mesto, 1635 izdao (PS), 1636 datum upisa, 1637 namena, 1638 vrsta (šifra, npr. `PUS-LOV-KAR-KUG`), 1639 marka, 1640 model (ne uvek), 1641 fabrički broj, 1642 kategorija, 1648 cevi = niz zapisa sa 1649 kalibar i 1650 broj cevi (ne uvek; dvocevka ima dva zapisa).
+
+- [ ] Provera potpisa 0D08 do 0D0A (šta tačno potpisuju, lanac do MUP CA) i prikaz „Podaci su potpisani u MUP-u“.
+- [ ] Šifre vrste (1638) prevesti u čitljiv tekst (`PUS-LOV-2C-BOKE` = lovačka dvocevka bokerica…), kad se skupi spisak šifara.
+- [ ] Demo kartica oružnog lista za `--demo` i snimke ekrana.
 
 ### 1. Prikaz kartice (kao za ličnu kartu i saobraćajnu)
-- [ ] Ekran oružnog lista: vlasnik, vrsta isprave, za svako oružje kategorija, marka, model, kalibar i fabrički broj, izdavalac, datumi.
-- [ ] Više komada oružja na jednom listu prikazati kao listu.
+- [x] Ekran oružnog lista: vlasnik, vrsta isprave, za svako oružje kategorija, marka, model, kalibar i fabrički broj, izdavalac, datumi (v2.46.0).
+- [x] Više komada oružja na jednom listu prikazati kao listu (grupa po komadu, v2.46.0).
 - [ ] Kopiranje fabričkog broja jednim klikom.
 - [ ] Dozvola za nošenje: rok važenja pet godina (čl. 46), zelena, žuta ili crvena oznaka kao kod lične karte.
 - [ ] Isprave izdate po starom zakonu važe do datuma na njima (čl. 112). Nove nemaju rok. Prikazati to tačno, bez lažnog „isteklo“.

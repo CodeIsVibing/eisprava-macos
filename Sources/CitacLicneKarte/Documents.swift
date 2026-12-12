@@ -163,7 +163,7 @@ enum WeaponCard {
         (1638, "Vrsta"), (1637, "Namena"), (1642, "Kategorija"), (1639, "Marka"), (1640, "Model"),
         (1641, "Fabrički broj"), (1634, "Evidencijski broj"), (1635, "Izdao"), (1636, "Datum upisa"),
     ]
-    static let dateTags: Set<Int> = [1554, 1555, 1571, 1636]
+    static let dateTags: Set<Int> = [1554, 1555, 1571, 1636, 1680]
 
     /// UTF-16LE when every second byte is a Latin, Latin Extended or Cyrillic high byte, else UTF-8.
     static func text(_ v: [UInt8]) -> String {
@@ -207,7 +207,9 @@ enum WeaponCard {
                      weapons w: [Int: [UInt8]], photo: [UInt8]?) -> CardDocument {
         let list = records(w[1633] ?? [])
         var groups = [
-            group("Podaci o dokumentu", fields(d, documentLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })),
+            // 1680 sits in the weapons file and is later than every weapon's entry date
+            group("Podaci o dokumentu", fields(d, documentLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
+                + [("Poslednja izmena spiska oružja", value(w, 1680))]),
             group("Vlasnik", fields(o, ownerLabels.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
                 + [("Adresa", join(value(a, 1602), value(a, 1601), [value(a, 1603), value(a, 1604)].filter { !$0.isEmpty }.joined(separator: " ")))]
                 + fields(a, [], skip: Set(addressLabels.keys))),
@@ -220,7 +222,7 @@ enum WeaponCard {
             let title = [value(r, 1639), value(r, 1640)].filter { !$0.isEmpty }.joined(separator: " ")
             groups.append(group("Oružje \(n + 1)" + (title.isEmpty ? "" : ": " + title), pairs))
         }
-        let other = w.keys.filter { $0 != 1633 }.sorted()
+        let other = w.keys.filter { $0 != 1633 && $0 != 1680 }.sorted()
         if !other.isEmpty { groups.append(group("Ostalo", other.map { ("Polje \($0)", value(w, $0)) })) }
         return CardDocument(
             kind: .weapon,

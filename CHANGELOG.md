@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.46.1 (2026-12-12)
+
+- **Oružni list prikazuje datum poslednje izmene spiska oružja** u podacima o dokumentu, umesto kao nepoznato polje u grupi „Ostalo“.
+- **Provera na anonimnoj kopiji pravog oružnog lista.** Interna provera pre svakog izdanja sada čita i anonimnu kopiju prave kartice sa šest komada oružja, bez ijednog stvarnog podatka.
+
 ## v2.46.0 (2026-12-12)
 
 - **Oružni list se čita.** Kada se oružni list ubaci u čitač, aplikacija prikazuje podatke o dokumentu, vlasnika sa adresom i fotografijom, i svako upisano oružje posebno: vrstu, namenu, kategoriju, marku, model, kalibar (kod dvocevki oba), fabrički broj, broj cevi, evidencijski broj, ko je upisao oružje i kada. Do sada je aplikacija ovu karticu pokušavala da pročita kao saobraćajnu, jer imaju isti čip, i nije uspevala. Polja koja aplikacija još ne ume da imenuje prikazuju se kao „Polje“ sa brojem, da se nijedan podatak sa kartice ne izgubi.

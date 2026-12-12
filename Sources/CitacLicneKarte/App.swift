@@ -703,6 +703,15 @@ enum SelfTest {
                 let anon = Dump.anonymize(dump)
                 let ad = try await CardReader(io: DumpCard(anon)).read(); check(ad.groups.flatMap(\.fields).count == d.groups.flatMap(\.fields).count, "weapon anonymized structure \(ad.groups.map { "\($0.title):\($0.fields.map(\.label))" }) vs \(d.groups.map { "\($0.title):\($0.fields.map(\.label))" })")
             } catch { check(false, "weapon read: \(error)") }
+            // Anonymized dump of a real oruzni list (6 weapons): present when run from the repository (build.sh)
+            if FileManager.default.fileExists(atPath: "Tests/dumps/oruzni-list-anon.json") {
+                do {
+                    let d = try await CardReader(io: DumpCard(try Dump.load(URL(fileURLWithPath: "Tests/dumps/oruzni-list-anon.json")))).read()
+                    let n = d.groups.flatMap(\.fields).count
+                    check(d.kind == .weapon && d.groups.filter { $0.title.hasPrefix("Oružje") }.count == 6 && n == 76 && !d.groups.contains { $0.title == "Ostalo" },
+                          "weapon fixture: \(n) fields, \(d.groups.map(\.title))")
+                } catch { check(false, "weapon fixture: \(error)") }
+            }
             // Backup: round trip, wrong password, the read list stays out, settings come back
             do {
                 let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent("eisprava-backup-test-\(UUID().uuidString)")
