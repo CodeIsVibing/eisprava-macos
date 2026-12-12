@@ -104,6 +104,10 @@ Redosled je bitan: domeni i ugovor o pravima pre prve prodaje, žig pre veće re
 - Pretežna delatnost QoC je 74.10 i od nje zavisi paušal. Ako prodaja programa postane glavni prihod, menja se pretežna delatnost na 58.29, a sa njom i iznos paušala. Ovo proceniti sa knjigovođom pre početka prodaje.
 - Od 1.1.2027. važi nova klasifikacija (KD 2025, Uredba „Sl. glasnik RS“ 91/2026). APR sam usklađuje šifre bez zahteva i naknade. U januaru 2027. proveriti u APR-u koja je nova šifra dodeljena umesto 74.10.
 
+## Naziv aplikacije na PDF-u i štampi (TODO, odluka korisnika 12.12.2026)
+
+- [ ] Kada sajt bude gotov, izmeniti dizajn PDF-a i štampe kartice (`PrintPage.swift`) tako da negde stoji naziv projekta „eIsprava“, po mogućstvu uz adresu sajta. Sada izveštaj ima samo naslov „Čitač … : štampa podataka“ i napomenu u dnu.
+
 ## Sajt: pitanja i odgovori (TODO, odluka korisnika 07.12.2026)
 
 Spisak pitanja za stranicu pomoći na sajtu. Svako pitanje ima odgovor za kupca i, gde treba, napomenu šta je provereno.

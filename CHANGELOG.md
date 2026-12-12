@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.52.0 (2026-12-12)
+
+- **ePorezi i eUprava u aplikaciji.** Na ekranu „Provere“, uz ličnu kartu, „Stanje poreza (ePorezi)“ i „Staž i matični podaci (eUprava)“ otvaraju portal u panelu aplikacije umesto u pregledaču. Prijava ide preko eID.gov.rs (ConsentID); jedna prijava važi za oba portala dok je aplikacija otvorena, a ništa ne ostaje na Mac-u posle zatvaranja.
+- **Rokovi za oružni list na ekranu „Provere“.** Kada je u čitaču oružni list, ekran „Provere“ prikazuje njegove rokove (istek oružnog lista, lekarsko uverenje, dozvole), isto kao ekran kartice.
+- **Sačuvani podsetnici obuhvataju oružje.** Spisak „Sačuvani podsetnici“ sada prikazuje i rokove za oružni list i uklanja ih zajedno sa zakazanim obaveštenjima.
+
 ## v2.51.1 (2026-12-12)
 
 - **PDF i štampa više ne odsecaju podatke.** Izveštaj je uvek imao tačno jednu stranu, pa se sve što nije stalo gubilo: kod oružnog lista sa više komada oružja PDF se završavao na prvom oružju, a duža zdravstvena knjižica gubila je kraj. Sada se izveštaj prelama na onoliko strana koliko treba, bez deljenja jedne grupe podataka, sa brojem strane u dnu.

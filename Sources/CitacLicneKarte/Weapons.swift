@@ -223,6 +223,16 @@ final class WeaponDeadlines: ObservableObject {
 
     func date(_ kind: Kind, _ doc: CardDocument) -> Date? { dates[Self.id(kind, doc)] }
 
+    nonisolated static func kind(of id: String) -> Kind? { Kind(rawValue: String(id.prefix { $0 != "-" })) }
+
+    /// Removes a saved date by its id, for the "Sačuvani podsetnici" list, which has no card at hand.
+    func remove(_ id: String) {
+        dates[id] = nil
+        UserDefaults.standard.set(dates.mapValues(\.timeIntervalSince1970), forKey: Self.key)
+        guard Bundle.main.bundleIdentifier != nil, let kind = Self.kind(of: id) else { return }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: kind.days.map { "weapon-\(id)-\($0)" })
+    }
+
     /// Saves the date (nil removes it) and schedules the notifications. Returns a message when macOS refuses them.
     func set(_ kind: Kind, _ doc: CardDocument, until: Date?) async -> String? {
         let id = Self.id(kind, doc)

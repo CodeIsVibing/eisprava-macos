@@ -847,7 +847,7 @@ enum SelfTest {
             let soon = DateComponents(calendar: .current, year: 2030, month: 6, day: 1).date!
             check(ContractText.date(WeaponDeadlines.due(.medical, until)) == "15.06.2030." && WeaponDeadlines.status(.medical, until, today: soon).1 == .orange
                   && WeaponDeadlines.status(.medical, until, today: DateComponents(calendar: .current, year: 2030, month: 6, day: 20).date!).1 == .red
-                  && WeaponDeadlines.status(.ammo, until, today: soon).1 == .orange && WeaponDeadlines.kinds(demoGun) == [.licence, .medical]
+                  && WeaponDeadlines.status(.ammo, until, today: soon).1 == .orange && WeaponDeadlines.kinds(demoGun) == [.licence, .medical] && WeaponDeadlines.kind(of: WeaponDeadlines.id(.medical, demoGun)) == .medical
                   && ContractText.date(WeaponDeadlines.Kind.licence.suggestion(demoGun)) == "15.03.2029."
                   && ContractText.date(WeaponDeadlines.Kind.medical.suggestion(demoGun, today: soon)) == "01.06.2035."
                   && ContractText.date(WeaponDeadlines.Kind.medical.suggestion(demoGun, today: soon.addingTimeInterval(-86400 * 1500))) == "15.03.2029.", "weapon deadlines")

@@ -507,7 +507,7 @@ struct ChecksView: View {
                     }
                     extras(card)
                 } else {
-                    note("Ubacite ličnu kartu, zdravstvenu knjižicu ili saobraćajnu dozvolu.")
+                    note("Ubacite ličnu kartu, zdravstvenu knjižicu, saobraćajnu dozvolu ili oružni list.")
                 }
                 SavedReminders()
             }
@@ -606,18 +606,7 @@ struct ChecksView: View {
         switch card.kind {
         case .id:
             CardReminderRow(doc: card)
-            Panel {
-                VStack(alignment: .leading, spacing: 10) {
-                    header("person.badge.key", "Porez, staž i drugi lični podaci",
-                           "Traže prijavu ličnom kartom ili aplikacijom ConsentID, pa se otvaraju u pregledaču.")
-                    HStack(spacing: 8) {
-                        Button(t("Stanje poreza (ePorezi)")) { NSWorkspace.shared.open(URL(string: "https://eporezi.purs.gov.rs/")!) }
-                        Button(t("Staž i matični podaci (eUprava)")) { NSWorkspace.shared.open(URL(string: "https://euprava.gov.rs/moji-podaci")!) }
-                    }
-                    .buttonStyle(SoftButtonStyle()).padding(.leading, 36)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 12)
-            }
+            ForEach(Portal.allCases) { PortalRow(portal: $0) }
         case .medical:
             CardReminderRow(doc: card)
         case .vehicle:
@@ -625,6 +614,14 @@ struct ChecksView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     header("calendar.badge.clock", "Podsetnik za registraciju", "macOS podseća 30 i 7 dana pre isteka i na dan isteka.")
                     RegistrationRow(doc: card).padding(.leading, 36)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+            }
+        case .weapon where License.shared.allows(.reminder):
+            Panel {
+                VStack(alignment: .leading, spacing: 10) {
+                    header("calendar.badge.clock", "Rokovi za oružni list", "macOS podseća pre isteka, i kada je aplikacija zatvorena.")
+                    ForEach(WeaponDeadlines.kinds(card), id: \.self) { WeaponDeadlineRow(kind: $0, doc: card) }.padding(.leading, 36)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
             }
@@ -896,6 +893,7 @@ struct CardReminderRow: View {
 struct SavedReminders: View {
     @ObservedObject private var cards = CardReminders.shared
     @ObservedObject private var registrations = RegistrationReminders.shared
+    @ObservedObject private var weapons = WeaponDeadlines.shared
 
     private struct Row: Identifiable { let id: String; let symbol: String; let title: String; let until: Date; let remove: () -> Void }
 
@@ -906,6 +904,11 @@ struct SavedReminders: View {
         } + registrations.dates.sorted { $0.value < $1.value }.map { id, d in
             Row(id: "reg-" + id, symbol: "car", title: "Registracija: \(registrations.label(id) ?? id)", until: d) {
                 Task { _ = await RegistrationReminders.shared.set(id, until: nil, label: "") }
+            }
+        } + weapons.dates.sorted { $0.value < $1.value }.map { id, d in
+            Row(id: "weapon-" + id, symbol: "scope",
+                title: "\(WeaponDeadlines.kind(of: id)?.name ?? "Oružje"): oružni list \(id.drop { $0 != "-" }.dropFirst())", until: d) {
+                WeaponDeadlines.shared.remove(id)
             }
         }
     }

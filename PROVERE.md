@@ -12,13 +12,13 @@ Idemo odozgo nadole. Posle svakog koraka štikliramo ga ovde i upisujemo rezulta
 - [x] 4.2 Sadržaj QR kodova proveren NBS validatorom. Pronađena i ispravljena greška za model 97 (v2.43.1, instalirana na ovom Mac-u).
 
 **Faza A: bez PIN-a, može odmah**
-- [ ] A0. Objava v2.43.1 kupcima: ti daješ dozvolu za push i release, ja objavljujem.
-- [ ] A1. Obaveštenja (4.8): ti uključiš dozvolu za eIspravu, ja pokrećem probno obaveštenje.
-- [ ] A2. Probni ključ Sve (4.4): ja izdajem ključ i proveravam mejl u Gmail-u, ti uneseš ključ i otvoriš Fakture i Obrasce.
-- [ ] A3. Moja licenca sa pravim ključem (4.3): ti upišeš probni ključ iz A2 na stranici, ja upoređujem paket, datum i Mac. Posle toga ja vraćam tvoj pravi ključ.
+- [x] A0. Objava v2.43.1 kupcima: objavljeno 09.12.2026 (GitHub release v2.43.1).
+- [x] A1. Obaveštenja (4.8): probno obaveštenje stiglo 09.12.2026.
+- [x] A2. Probni ključ Sve (4.4): ključ aktiviran, Fakture i Obrasci rade (09.12.2026).
+- [x] A3. Moja licenca sa pravim ključem (4.3): server za probni ključ vraća paket Sve, važi do 9. januara 2027, Mac MacBook Air M1 sa eIspravom 2.43.3. Proverio Claude 09.12.2026.
 - [ ] A4. Poresko rešenje (4.9): ti upišeš podatke sa rešenja. Mora pre A5, jer su bez rešenja uplatnice prazne.
 - [ ] A5. QR u aplikaciji banke (4.2): ti skeniraš porez, doprinose i fakturu, bez potvrde plaćanja.
-- [ ] A6. Kurs u aplikaciji (4.7, koraci 1, 2 i 4): ti otvoriš novu fakturu u evrima i upišeš kurs koji se pojavi. Ja ga upoređujem.
+- [x] A6. Kurs u aplikaciji (4.7, koraci 1, 2 i 4): korisnik javlja da radi (09.12.2026). Usput nađena greška: „Još › Potpiši ličnom kartom“ izdavala je praznu fakturu bez pitanja; ispravljeno u v2.43.5.
 - [ ] A7. Mejl sa prilogom (4.6): ti pošalješ fakturu iz eIsprave, ja proveravam u Gmail-u da su stigla oba PDF-a.
 - [ ] A8. Saobraćajna i zdravstvena (4.10): ti ubacuješ kartice i upisuješ šta nedostaje.
 - [ ] A9. Kazne i registri (4.11, 4.12): ti prepisuješ slike, ja pratim rezultat i greške.
@@ -133,17 +133,23 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 
 ### 4.3 Stranica „Moja licenca“
 
-**Rezultat 09.12.2026 (Claude):** stranica radi. Pogrešan, prazan i skraćen ključ vraćaju „Ključ ne postoji. Proverite da li je prepisan tačno.“, i za pregled i za oslobađanje Mac-a. Ostaje korak 3 sa pravim ključem.
+**Rezultat 09.12.2026 (Claude):** stranica radi. Pogrešan, prazan i skraćen ključ vraćaju „Ključ ne postoji. Proverite da li je prepisan tačno.“, i za pregled i za oslobađanje Mac-a. Korak 3 (09.12.2026): za probni ključ ET25S-… stranica dobija paket Sve, važi do 9. januara 2027, Mac MacBook Air · Apple M1, macOS 26.5.2, eIsprava 2.43.3. Email je prazan jer je ključ izdat bez adrese kupca.
 - [ ] 1. Otvorite https://citac-licne-karte-kontakt.akl-okidac.workers.dev/licenca
 - [ ] 2. Upišite postojeći licencni ključ.
-- [ ] 3. Proverite: tačan paket, datum isteka i Mac na kom je ključ aktivan.
+- [x] 3. Proverite: tačan paket, datum isteka i Mac na kom je ključ aktivan.
 - [x] 4. Upišite pogrešan ključ: stranica treba da kaže da ključ ne postoji.
 
 ### 4.4 Probni ključ za paket Sve
-- [ ] 1. Javite mi da izdam probni ključ za paket Sve sa slanjem mejla na vašu adresu.
-- [ ] 2. Proverite mejl: naslov, paket Sve, cena 8.990, spisak šta sadrži, dugme „Šta sadrži paket Sve“.
-- [ ] 3. U eIspravi otvorite Licenca, „Unesi licencni ključ“, nalepite ključ.
-- [ ] 4. Bočna traka treba da kaže „Paket Sve“. Otvorite jedan ekran iz Paušala (Fakture) i jedan iz Poslovnog (Obrasci). Oba treba da rade.
+
+**Rezultat 09.12.2026 (Claude):** probni ključ izdat (porudžbina PROBA-4.4, važi do 9.1.2027). Mejl stigao: naslov „eIsprava · Vaši licencni ključevi“, oznaka PAKET SVE, cena 8.990 din, ključ i dugme „Šta sadrži paket Sve“. Nalazi:
+- Spisak šta paket sadrži nije u samom mejlu, postoji samo dugme.
+- Dugme vodi na queenofcompass.com/eisprava/#paket-sve, a ta stranica vraća 404. Stranica sa opisom paketa još nije napravljena (ROADMAP, „Stranica sa opisom paketa“).
+- U tekstualnoj verziji mejla stoji „9. 12. 2026..“, sa dve tačke.
+- Pošiljalac je eisprava@dynamiczenpath.com, a prodavac Queen of Compass. Odlučiti da li tako ostaje.
+- [x] 1. Javite mi da izdam probni ključ za paket Sve sa slanjem mejla na vašu adresu.
+- [x] 2. Proverite mejl: naslov, paket Sve, cena 8.990, spisak šta sadrži, dugme „Šta sadrži paket Sve“.
+- [x] 3. U eIspravi otvorite Licenca, „Unesi licencni ključ“, nalepite ključ.
+- [x] 4. Bočna traka treba da kaže „Paket Sve“. Otvorite jedan ekran iz Paušala (Fakture) i jedan iz Poslovnog (Obrasci). Oba treba da rade.
 - [ ] 5. Posle probe mi javite, pa vraćam vaš pravi ključ ili oslobađam probni.
 
 ### 4.5 Potpis PDF-a i provera u Adobe Reader-u
@@ -174,9 +180,11 @@ Poređano po važnosti. Kod svake probe sa PIN-om prvo pogledajte u eIspravi bro
 - [ ] 5. Nacrt fakture obrišite.
 
 ### 4.8 Obaveštenja na Mac-u
-- [ ] 1. Otvorite Podešavanja sistema, Obaveštenja, pa eIsprava.
-- [ ] 2. Uključite „Dozvoli obaveštenja“ i stil „Upozorenja“ (ostaju dok ih ne zatvorite).
-- [ ] 3. Javite mi, pa ću pokrenuti probno obaveštenje da vidite kako izgleda.
+
+**Rezultat 09.12.2026:** probno obaveštenje (privremeni build, nije objavljen) stiglo je i vidi se. Dozvola uključena za Desktop, Notification Center i Lock Screen, zvuk uključen. Stil je „Temporary“ (nestaje posle nekoliko sekundi). Preporuka je „Persistent“, da se podsetnik o isteku kartice i ulazna faktura ne propuste.
+- [x] 1. Otvorite Podešavanja sistema, Obaveštenja, pa eIsprava.
+- [x] 2. Uključite „Allow notifications“ (Dozvoli obaveštenja). Za Alert Style izaberite „Persistent“ (na starijem macOS-u „Alerts“, odnosno „Upozorenja“). Takvo obaveštenje ostaje dok ga ne zatvorite.
+- [x] 3. Javite mi, pa ću pokrenuti probno obaveštenje da vidite kako izgleda.
 
 ### 4.9 Poresko rešenje
 - [ ] 1. Paušal, Porezi, dugme „Kako se preuzima rešenje“. Pratite korake sa pravim rešenjem.
