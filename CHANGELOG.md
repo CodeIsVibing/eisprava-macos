@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.52.1 (2026-12-19)
+
+- **Ispravan tekst u PDF-u.** Sistemski font crta slovo Đ istim oblikom kao Ð, a ćirilično „к“ istim oblikom kao „ĸ“. Zato su pretraga, kopiranje i čitač ekrana u PDF-u dobijali pogrešno slovo, iako je odštampano izgledalo ispravno (npr. „Марĸо“ umesto „Марко“). Izveštaj kartice, fakture, uplatnice, nalog za plaćanje, KPO knjiga, knjiga oružja i vidljivi potpis sada koriste font Helvetica Neue, koji ova slova beleži tačno. Font je malo zbijeniji, pa duge kartice ponekad staju na stranu manje. Self-test proverava da tekst iz PDF-a zadržava Đ i к.
+
 ## v2.52.0 (2026-12-12)
 
 - **ePorezi i eUprava u aplikaciji.** Na ekranu „Provere“, uz ličnu kartu, „Stanje poreza (ePorezi)“ i „Staž i matični podaci (eUprava)“ otvaraju portal u panelu aplikacije umesto u pregledaču. Prijava ide preko eID.gov.rs (ConsentID); jedna prijava važi za oba portala dok je aplikacija otvorena, a ništa ne ostaje na Mac-u posle zatvaranja.

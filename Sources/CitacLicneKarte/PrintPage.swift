@@ -1,5 +1,11 @@
 import SwiftUI
 
+extension Font {
+    /// Font for everything that becomes a PDF. The system font draws Đ with the Ð glyph and Cyrillic к with
+    /// the ĸ glyph, so text read out of its PDFs (search, copy, screen readers) had the wrong letter.
+    static func pdf(size: CGFloat, weight: Font.Weight = .regular) -> Font { .custom("Helvetica Neue", size: size).weight(weight) }
+}
+
 /// One A4 page of the printout, laid out like the official MUP and RFZO printouts.
 /// A card with many groups (an oružni list with several weapons) spans pages: `Output.pdf` splits the groups.
 struct PrintPage: View {
@@ -27,7 +33,7 @@ struct PrintPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().frame(height: 0.8)
             Text(l(title).uppercased())
-                .font(.system(size: 13.5, weight: .regular))
+                .font(.pdf(size: 13.5, weight: .regular))
                 .padding(.vertical, 9).padding(.leading, 9)
             Rectangle().frame(height: 0.5)
         }
@@ -37,11 +43,11 @@ struct PrintPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().frame(height: 1).padding(.top, 14)
             Text(l("Datum štampe") + ": " + Date().formatted(Date.VerbatimFormatStyle(format: "\(day: .twoDigits).\(month: .twoDigits).\(year: .defaultDigits).", timeZone: .current, calendar: .current)))
-                .font(.system(size: 10.5)).padding(.leading, 9).padding(.top, 8)
+                .font(.pdf(size: 10.5)).padding(.leading, 9).padding(.top, 8)
             Spacer(minLength: 12)
             Text(l("Podaci su pročitani sa čipa dokumenta. Ovaj izveštaj nije zvanična isprava.")
                  + (pages > 1 ? " " + l("Strana") + " \(page)/\(pages)." : ""))
-                .font(.system(size: 8)).foregroundStyle(.black.opacity(0.6))
+                .font(.pdf(size: 8)).foregroundStyle(.black.opacity(0.6))
         }
     }
 
@@ -74,7 +80,7 @@ struct PrintGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().frame(height: 1).padding(.top, 14)
-            Text(l(group.title)).font(.system(size: 11.1)).padding(.leading, 9).padding(.vertical, 7)
+            Text(l(group.title)).font(.pdf(size: 11.1)).padding(.leading, 9).padding(.vertical, 7)
             Rectangle().frame(height: 0.5).padding(.bottom, 6)
             ForEach(group.fields, id: \.self) { f in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -83,7 +89,7 @@ struct PrintGroup: View {
                     Text(Script.keptFields.contains(f.label) ? f.value : l(f.value)).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
-                .font(.system(size: 10.5))
+                .font(.pdf(size: 10.5))
                 .padding(.leading, 9).padding(.vertical, 3)
             }
         }

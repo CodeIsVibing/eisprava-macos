@@ -36,7 +36,7 @@ extension PausalPDF {
         guard let consumer = CGDataConsumer(data: data),
               let ctx = CGContext(consumer: consumer, mediaBox: &box, [kCGPDFContextTitle as String: title, kCGPDFContextCreator as String: "eIsprava"] as CFDictionary)
         else { return nil }
-        let r = ImageRenderer(content: view.frame(width: Output.pageSize.width, height: Output.pageSize.height, alignment: .top).background(Color.white).environment(\.colorScheme, .light))
+        let r = ImageRenderer(content: view.font(.pdf(size: 11)).frame(width: Output.pageSize.width, height: Output.pageSize.height, alignment: .top).background(Color.white).environment(\.colorScheme, .light))
         r.render { _, draw in ctx.beginPDFPage(nil); draw(ctx); ctx.endPDFPage() }
         ctx.closePDF()
         return data as Data
@@ -811,20 +811,20 @@ private struct SlipsPage: View {
     let light: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if light { Text("Uplatnice za \(month), \(firm.name)").font(.system(size: 13, weight: .semibold)) }
+            if light { Text("Uplatnice za \(month), \(firm.name)").font(.pdf(size: 13, weight: .semibold)) }
             ForEach(firm.taxes.filter { $0.amount > 0 }) { l in
                 let qr = IPSQR.text(account: l.account, payee: "Poreska uprava", amount: l.amount,
                                     payer: [firm.owner.isEmpty ? firm.name : firm.owner, firm.address, firm.city].filter { !$0.isEmpty }.joined(separator: "\n"),
                                     code: "253", purpose: "\(l.title) \(month)", model: l.model, reference: l.reference)
                 HStack(alignment: .top, spacing: 14) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(l.title).font(.system(size: 12, weight: .semibold))
+                        Text(l.title).font(.pdf(size: 12, weight: .semibold))
                         slipLine("Iznos", Money.format(l.amount, "RSD"))
                         slipLine("Račun primaoca", IPSQR.account(l.account).map(IPSQR.pretty) ?? l.account)
                         slipLine("Šifra plaćanja", "253")
                         slipLine("Model i poziv na broj", "\(l.model) \(l.reference)")
                         slipLine("Svrha", "\(l.title), \(month)")
-                        if qr == nil { Text(IPSQR.problem(account: l.account, model: l.model, reference: l.reference) ?? "QR kod nije napravljen.").font(.system(size: 10)).foregroundStyle(.orange) }
+                        if qr == nil { Text(IPSQR.problem(account: l.account, model: l.model, reference: l.reference) ?? "QR kod nije napravljen.").font(.pdf(size: 10)).foregroundStyle(.orange) }
                     }
                     Spacer()
                     if let qr, let img = IPSQR.image(qr, size: 110) { Image(nsImage: img).interpolation(.none).resizable().frame(width: 110, height: 110) }
@@ -836,7 +836,7 @@ private struct SlipsPage: View {
         .foregroundStyle(light ? Color.black : Color.primary)
     }
     private func slipLine(_ a: String, _ b: String) -> some View {
-        HStack(spacing: 6) { Text(a + ":").foregroundStyle(.secondary); Text(b).textSelection(.enabled) }.font(.system(size: 11))
+        HStack(spacing: 6) { Text(a + ":").foregroundStyle(.secondary); Text(b).textSelection(.enabled) }.font(.pdf(size: 11))
     }
 }
 
@@ -908,13 +908,13 @@ private struct PaymentOrderSheet: View {
                 if let qr, let img = IPSQR.image(qr, size: 180) {
                     Button(t("Sačuvaj PDF")) {
                         let page = VStack(alignment: .leading, spacing: 8) {
-                            Text("Nalog za plaćanje").font(.system(size: 14, weight: .semibold))
+                            Text("Nalog za plaćanje").font(.pdf(size: 14, weight: .semibold))
                             Text("Primalac: \(order.payee)"); Text("Račun: \(IPSQR.account(order.account).map(IPSQR.pretty) ?? order.account)")
                             Text("Iznos: \(Money.format(order.amount, "RSD"))"); Text("Šifra plaćanja: \(order.code)")
                             Text("Svrha: \(order.purpose)"); Text("Model i poziv na broj: \(order.model) \(order.reference)")
                             Image(nsImage: img).interpolation(.none).resizable().frame(width: 150, height: 150)
                         }
-                        .font(.system(size: 11)).foregroundStyle(.black).padding(40)
+                        .font(.pdf(size: 11)).foregroundStyle(.black).padding(40)
                         if let d = PausalPDF.page(page, title: "Nalog za plaćanje") { Output.save(d, name: "Nalog \(order.payee)", type: "pdf") }
                     }
                     .buttonStyle(SoftButtonStyle())

@@ -227,8 +227,7 @@ enum Output {
     static func pdfCoverage(_ doc: CardDocument) -> (pages: Int, fields: Int, missing: [String]) {
         let pdf = PDFDocument(data: pdf(doc, cyrillic: false))
         // PDF text breaks lines and transliterates: compare letters and digits only
-        // (the system font maps the Đ glyph back to the look-alike Ð when the text is read out)
-        let norm = { (x: String) in Script.plain(x.replacingOccurrences(of: "Ð", with: "Đ").replacingOccurrences(of: "ð", with: "đ")).filter { $0.isLetter || $0.isNumber } }
+        let norm = { (x: String) in Script.plain(x).filter { $0.isLetter || $0.isNumber } }
         // and a wrapped value can have the next label between its lines: every word must be there
         let text = norm(pdf?.string ?? "")
         let found = { (x: String) in x.split(whereSeparator: \.isWhitespace).map { norm(String($0)) }.allSatisfy { $0.isEmpty || text.contains($0) } }
@@ -248,7 +247,7 @@ enum Output {
               ] as CFDictionary) else { return Data() }
         for (i, groups) in split.enumerated() {
             let renderer = ImageRenderer(content: PrintPage(doc: doc, cyrillic: cyrillic, groups: groups, page: i + 1, pages: split.count)
-                .frame(width: pageSize.width, height: pageSize.height))
+                .font(.pdf(size: 10.5)).frame(width: pageSize.width, height: pageSize.height))
             renderer.render { _, draw in
                 ctx.beginPDFPage(nil)
                 draw(ctx)
@@ -292,6 +291,12 @@ enum Output {
     @MainActor
     static func pdf(_ text: NSAttributedString, margin: CGFloat = 56) throws -> Data {
         let t = NSMutableAttributedString(attributedString: text)
+        // The system font's Đ and Cyrillic к read out of a PDF as Ð and ĸ: such text goes in Helvetica Neue
+        t.enumerateAttribute(.font, in: NSRange(location: 0, length: t.length)) { v, r, _ in
+            guard let f = v as? NSFont, f.familyName?.hasPrefix(".") == true else { return }
+            let bold = f.fontDescriptor.symbolicTraits.contains(.bold)
+            if let h = NSFont(name: bold ? "HelveticaNeue-Bold" : "HelveticaNeue", size: f.pointSize) { t.addAttribute(.font, value: h, range: r) }
+        }
         // Text without a color would take the system text color, which is white in dark mode
         t.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: t.length)) { v, r, _ in
             if v == nil { t.addAttribute(.foregroundColor, value: NSColor.black, range: r) }

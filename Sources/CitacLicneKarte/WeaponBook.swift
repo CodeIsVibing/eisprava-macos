@@ -328,7 +328,7 @@ final class WeaponBook: ObservableObject {
         else { return nil }
         for (i, chunk) in pages.enumerated() {
             let page = BookPage(title: title, rows: chunk, start: i * 16, page: i + 1, pages: pages.count).frame(width: size.width, height: size.height)
-            ImageRenderer(content: page).render { _, draw in ctx.beginPDFPage(nil); draw(ctx); ctx.endPDFPage() }
+            ImageRenderer(content: page.font(.pdf(size: 7))).render { _, draw in ctx.beginPDFPage(nil); draw(ctx); ctx.endPDFPage() }
         }
         ctx.closePDF()
         return data as Data
@@ -341,9 +341,9 @@ final class WeaponBook: ObservableObject {
         var body: some View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(title).font(.system(size: 13, weight: .semibold))
+                    Text(title).font(.pdf(size: 13, weight: .semibold))
                     Spacer()
-                    Text("Strana \(page) od \(pages)").font(.system(size: 8))
+                    Text("Strana \(page) od \(pages)").font(.pdf(size: 8))
                 }
                 line(["R. br.", "Datum", "Vrsta", "Lice (ime, JMBG, isprava)", "Prebivalište", "Oružje ili municija", "Isprava, dobavljač, napomena", "Provera i prijava"], head: true)
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, e in
@@ -364,7 +364,7 @@ final class WeaponBook: ObservableObject {
         private func line(_ cells: [String], head: Bool) -> some View {
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { i, c in
-                    Text(c).font(.system(size: 7, weight: head ? .semibold : .regular)).lineLimit(4)
+                    Text(c).font(.pdf(size: 7, weight: head ? .semibold : .regular)).lineLimit(4)
                         .frame(width: widths[i], alignment: .leading).padding(3)
                         .overlay(Rectangle().stroke(.black.opacity(0.4), lineWidth: 0.4))
                 }

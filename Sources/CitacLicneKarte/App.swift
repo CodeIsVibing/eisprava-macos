@@ -262,6 +262,14 @@ enum SelfTest {
             let c = Output.pdfCoverage(d)
             ok(c.pages >= 1 && c.missing.isEmpty, "printout \(d.kind.rawValue): \(c)")
         }
+        // PDF text reads back with the right letters: the system font gave Ð for Đ and ĸ for Cyrillic к
+        if let id = CardMonitor(demo: true).history.first(where: { $0.kind == .id }) {
+            let text = PDFDocument(data: Output.pdf(id, cyrillic: true))?.string ?? ""
+            ok(text.contains("Марко") && !text.contains("ĸ"), "printout text keeps Cyrillic к")
+        }
+        let mixed = NSAttributedString(string: "Đorđe Ђорђе Марко", attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.black])
+        let back = (try? Output.pdf(mixed)).flatMap { PDFDocument(data: $0)?.string } ?? ""
+        ok(back.contains("Đorđe Ђорђе Марко"), "text PDF keeps Đ and к: \(back.prefix(40))")
         // Text documents to PDF (Word via the macOS text system, plain text)
         let tmp = FileManager.default.temporaryDirectory
         let long = (1...150).map { "Red \($0): Šećer, čokolada, đak, žaba. Ћирилица." }.joined(separator: "\n")

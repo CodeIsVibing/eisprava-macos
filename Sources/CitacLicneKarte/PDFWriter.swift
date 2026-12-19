@@ -415,7 +415,9 @@ enum SignatureStamp {
         for (i, line) in lines.prefix(4).enumerated() {
             let st = styles[i]
             let text = NSAttributedString(string: line, attributes: [
-                .font: NSFont.systemFont(ofSize: st.0, weight: st.1),
+                // Helvetica Neue: the system font's Đ reads out of a PDF as Ð
+                .font: NSFont(name: st.1 == .regular ? "HelveticaNeue" : st.1 == .medium ? "HelveticaNeue-Medium" : "HelveticaNeue-Bold", size: st.0)
+                    ?? NSFont.systemFont(ofSize: st.0, weight: st.1),
                 .foregroundColor: NSColor(white: st.2, alpha: 1),
             ])
             let ctLine = CTLineCreateWithAttributedString(text)

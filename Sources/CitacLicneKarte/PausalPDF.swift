@@ -126,7 +126,7 @@ enum PausalPDF {
         for (i, chunk) in chunks.enumerated() {
             let page = InvoicePage(doc: doc, firm: firm, store: store, lines: chunk, startIndex: start, page: i + 1, pages: pages)
             start += chunk.count
-            let renderer = ImageRenderer(content: page.frame(width: Output.pageSize.width, height: Output.pageSize.height))
+            let renderer = ImageRenderer(content: page.font(.pdf(size: 9.5)).frame(width: Output.pageSize.width, height: Output.pageSize.height))
             renderer.render { _, draw in
                 ctx.beginPDFPage(nil)
                 draw(ctx)
@@ -183,7 +183,7 @@ struct InvoicePage: View {
             Spacer(minLength: 0)
             footer
         }
-        .font(.system(size: 9.5))
+        .font(.pdf(size: 9.5))
         .foregroundStyle(.black)
         .padding(.horizontal, 48).padding(.top, 44).padding(.bottom, 30)
         .frame(width: Output.pageSize.width, height: Output.pageSize.height, alignment: .topLeading)
@@ -211,7 +211,7 @@ struct InvoicePage: View {
                     Image(nsImage: logo).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 130, maxHeight: 54, alignment: .leading)
                         .padding(.bottom, 6)
                 }
-                Text(firm.name).font(.system(size: 11, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(firm.name).font(.pdf(size: 11, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 Text([firm.address, [firm.postal, firm.city].filter { !$0.isEmpty }.joined(separator: " ")].filter { !$0.isEmpty }.joined(separator: ", "))
                 Text(ids(firm.pib, firm.mb))
                 if !firm.accounts.isEmpty { Text(accountsLine) }
@@ -221,9 +221,9 @@ struct InvoicePage: View {
             .foregroundStyle(.black.opacity(0.85))
             Spacer(minLength: 10)
             VStack(alignment: .trailing, spacing: 3) {
-                Text(title.uppercased()).font(.system(size: 17, weight: .semibold)).tracking(0.4)
-                Text(L("Broj", "No.") + " " + doc.number).font(.system(size: 11, weight: .medium))
-                if doc.cancelled { Text(L("STORNIRANO", "CANCELLED")).font(.system(size: 11, weight: .bold)).foregroundStyle(.red) }
+                Text(title.uppercased()).font(.pdf(size: 17, weight: .semibold)).tracking(0.4)
+                Text(L("Broj", "No.") + " " + doc.number).font(.pdf(size: 11, weight: .medium))
+                if doc.cancelled { Text(L("STORNIRANO", "CANCELLED")).font(.pdf(size: 11, weight: .bold)).foregroundStyle(.red) }
                 if pages > 1 { Text(L("Strana", "Page") + " \(page)/\(pages)").foregroundStyle(.black.opacity(0.55)) }
             }
         }
@@ -233,9 +233,9 @@ struct InvoicePage: View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 3) {
                 Text((supplierSide ? L("Dobavljač", "Supplier") : L("Kupac", "Bill to")).uppercased())
-                    .font(.system(size: 8, weight: .semibold)).foregroundStyle(.black.opacity(0.55)).tracking(0.6)
+                    .font(.pdf(size: 8, weight: .semibold)).foregroundStyle(.black.opacity(0.55)).tracking(0.6)
                 if let p = doc.party {
-                    Text(p.shownName).font(.system(size: 11, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                    Text(p.shownName).font(.pdf(size: 11, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                     if !p.addressLine.isEmpty { Text(p.addressLine).fixedSize(horizontal: false, vertical: true) }
                     if !p.pib.isEmpty { Text(ids(p.pib, p.mb)) }
                     if !p.vatID.isEmpty { Text(L("PDV broj", "VAT ID") + " " + p.vatID) }
@@ -299,7 +299,7 @@ struct InvoicePage: View {
                 Text(amount).frame(width: 78, alignment: .trailing)
             }
         }
-        .font(.system(size: head ? 8.5 : 9.5, weight: head ? .semibold : .regular))
+        .font(.pdf(size: head ? 8.5 : 9.5, weight: head ? .semibold : .regular))
         .padding(.horizontal, 6).padding(.vertical, head ? 5 : 4.5)
     }
 
@@ -318,8 +318,8 @@ struct InvoicePage: View {
                     }
                     if adv > 0 || doc.kind.payable {
                         GridRow {
-                            Text(L("Za uplatu", "Amount due")).font(.system(size: 11, weight: .semibold))
-                            Text(Money.format(doc.kind.payable ? payable : doc.total, doc.currency)).font(.system(size: 13, weight: .bold))
+                            Text(L("Za uplatu", "Amount due")).font(.pdf(size: 11, weight: .semibold))
+                            Text(Money.format(doc.kind.payable ? payable : doc.total, doc.currency)).font(.pdf(size: 13, weight: .bold))
                         }
                     }
                     if doc.currency != "RSD" && doc.rate > 0 {
@@ -357,7 +357,7 @@ struct InvoicePage: View {
             if let text = PausalPDF.qrText(doc, firm: firm, amount: payable), let img = IPSQR.image(text, size: 240) {
                 VStack(spacing: 3) {
                     Image(nsImage: img).interpolation(.none).resizable().frame(width: 92, height: 92)
-                    Text("NBS IPS QR").font(.system(size: 7)).foregroundStyle(.black.opacity(0.55))
+                    Text("NBS IPS QR").font(.pdf(size: 7)).foregroundStyle(.black.opacity(0.55))
                 }
             }
         }
@@ -366,7 +366,7 @@ struct InvoicePage: View {
     private func sign(_ title: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Rectangle().frame(width: 150, height: 0.6)
-            Text(title).font(.system(size: 8)).foregroundStyle(.black.opacity(0.6))
+            Text(title).font(.pdf(size: 8)).foregroundStyle(.black.opacity(0.6))
         }
     }
 
@@ -376,6 +376,6 @@ struct InvoicePage: View {
             Spacer()
             if pages > 1 { Text("\(page)/\(pages)") }
         }
-        .font(.system(size: 8)).foregroundStyle(.black.opacity(0.55))
+        .font(.pdf(size: 8)).foregroundStyle(.black.opacity(0.55))
     }
 }
