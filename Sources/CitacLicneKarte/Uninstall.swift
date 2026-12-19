@@ -1,8 +1,10 @@
 import AppKit
 
-/// "Ukloni aplikaciju": removes everything the app put on this Mac, tells the server
-/// (the license key is freed, we get an email), then moves the app to the Trash and quits.
-/// The read list holds other people's personal data, so it is deleted, not trashed.
+/// "Ukloni aplikaciju": removes what the app put on this Mac, tells the server (the license key is
+/// freed, we get an email), then moves the app to the Trash and quits. The read list holds other
+/// people's personal data, so it is deleted, not trashed. The registries (members, vehicles, paušal,
+/// weapon book, processing log) stay in their folder: the weapon book must be kept by law, and an
+/// uninstall must never take a firm's records with it.
 @MainActor
 enum Uninstaller {
     struct Outcome { var firefoxLeft = false }
@@ -31,8 +33,15 @@ enum Uninstaller {
 
         let fm = FileManager.default, lib = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library")
         let id = Bundle.main.bundleIdentifier ?? "rs.codeisvibing.citac-licne-karte"
-        for path in [HistoryStore.dir.path, HistoryStore.legacyDir.path, DriverSettings.dir.path, DriverSettings.legacyDir.path, "Caches/\(id)", "HTTPStorages/\(id)", "Saved Application State/\(id).savedState"] {
+        for path in [DriverSettings.dir.path, DriverSettings.legacyDir.path, "Caches/\(id)", "HTTPStorages/\(id)", "Saved Application State/\(id).savedState"] {
             try? fm.removeItem(at: path.hasPrefix("/") ? URL(fileURLWithPath: path) : lib.appendingPathComponent(path))
+        }
+        // Only the read lists go from the data folder; a folder left empty goes too
+        for dir in [HistoryStore.dir, HistoryStore.legacyDir] {
+            for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where f.hasPrefix("ocitano-") || f == ".DS_Store" {
+                try? fm.removeItem(at: dir.appendingPathComponent(f))
+            }
+            if (try? fm.contentsOfDirectory(atPath: dir.path))?.isEmpty == true { try? fm.removeItem(at: dir) }
         }
         UserDefaults.standard.removePersistentDomain(forName: id)
         UserDefaults.standard.synchronize()

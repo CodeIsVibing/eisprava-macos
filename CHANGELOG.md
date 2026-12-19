@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.52.2 (2026-12-19)
+
+- **„Ukloni aplikaciju“ više ne briše evidencije.** Do sada je uklanjanje trajno brisalo celu fasciklu sa podacima (članove, vozila, paušal sa fakturama i KPO knjigom, evidenciju oružja i dnevnik obrade), bez Kante, iako je prozor za potvrdu pominjao samo podešavanja i listu očitanih. Sada se briše samo lista očitanih (tuđi lični podaci); evidencije i dnevnik ostaju u `~/Library/Application Support/eIsprava`, a prozor za potvrdu to kaže. Evidenciju oružja Zakon o oružju i municiji traži da se čuva trajno.
+
 ## v2.52.1 (2026-12-19)
 
 - **Ispravan tekst u PDF-u.** Sistemski font crta slovo Đ istim oblikom kao Ð, a ćirilično „к“ istim oblikom kao „ĸ“. Zato su pretraga, kopiranje i čitač ekrana u PDF-u dobijali pogrešno slovo, iako je odštampano izgledalo ispravno (npr. „Марĸо“ umesto „Марко“). Izveštaj kartice, fakture, uplatnice, nalog za plaćanje, KPO knjiga, knjiga oružja i vidljivi potpis sada koriste font Helvetica Neue, koji ova slova beleži tačno. Font je malo zbijeniji, pa duge kartice ponekad staju na stranu manje. Self-test proverava da tekst iz PDF-a zadržava Đ i к.

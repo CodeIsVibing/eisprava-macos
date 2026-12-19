@@ -84,7 +84,7 @@ struct SettingsView: View {
         .confirmationDialog(t("Ukloniti aplikaciju sa ovog Mac-a?"), isPresented: $confirmRemove) {
             Button(t("Ukloni aplikaciju"), role: .destructive) { Task { await remove() } }
         } message: {
-            Text(t("Briše se aplikacija (ide u Kantu), drajver za ličnu kartu u pregledačima, podešavanje Firefox-a, otvaranje pri ubacivanju kartice, podešavanja i lista očitanih. Licencni ključ se oslobađa i može se aktivirati na drugom Mac-u."))
+            Text(t("Briše se aplikacija (ide u Kantu), drajver za ličnu kartu u pregledačima, podešavanje Firefox-a, otvaranje pri ubacivanju kartice, podešavanja i lista očitanih. Licencni ključ se oslobađa i može se aktivirati na drugom Mac-u. Evidencije (članovi, vozila, paušal, evidencija oružja) i dnevnik obrade ostaju u fascikli ~/Library/Application Support/eIsprava; evidenciju oružja zakon traži da čuvate trajno."))
         }
     }
 
